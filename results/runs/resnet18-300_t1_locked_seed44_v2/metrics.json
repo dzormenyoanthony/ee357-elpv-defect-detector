@@ -1,0 +1,143 @@
+{
+  "run": "resnet18-300_t1_locked_seed44_v2",
+  "config": {
+    "model_name": "resnet18",
+    "task": "t1",
+    "split_name": "locked",
+    "seed": 44,
+    "protocol": "v2",
+    "img_size": 300,
+    "batch_size": 32,
+    "stage1_epochs": 5,
+    "stage2_epochs": 30,
+    "lr_stage1": 0.001,
+    "lr_stage2": 0.0001,
+    "weight_decay": 0.0001,
+    "patience": 8,
+    "selection": "val_loss",
+    "fit_cutpoints": true,
+    "cutpoints": null,
+    "fixed_epochs": false,
+    "fold": null,
+    "num_workers": 2,
+    "pretrained": true,
+    "amp": true,
+    "max_samples": null,
+    "save_checkpoint": false
+  },
+  "best_stage": 2,
+  "best_epoch": 14,
+  "val_selection": -0.49605682492256165,
+  "t3_cutpoints": null,
+  "val": {
+    "overall": {
+      "binary": {
+        "n": 394,
+        "n_pos": 123,
+        "accuracy": 0.8706,
+        "precision": 0.8333,
+        "recall": 0.7317,
+        "f1": 0.7792,
+        "roc_auc": 0.9104,
+        "pr_auc": 0.8753,
+        "tn": 253,
+        "fp": 18,
+        "fn": 33,
+        "tp": 90
+      }
+    },
+    "mono": {
+      "binary": {
+        "n": 162,
+        "n_pos": 55,
+        "accuracy": 0.8765,
+        "precision": 0.9487,
+        "recall": 0.6727,
+        "f1": 0.7872,
+        "roc_auc": 0.9169,
+        "pr_auc": 0.8858,
+        "tn": 105,
+        "fp": 2,
+        "fn": 18,
+        "tp": 37
+      }
+    },
+    "poly": {
+      "binary": {
+        "n": 232,
+        "n_pos": 68,
+        "accuracy": 0.8664,
+        "precision": 0.7681,
+        "recall": 0.7794,
+        "f1": 0.7737,
+        "roc_auc": 0.9146,
+        "pr_auc": 0.8784,
+        "tn": 148,
+        "fp": 16,
+        "fn": 15,
+        "tp": 53
+      }
+    }
+  },
+  "test": {
+    "overall": {
+      "binary": {
+        "n": 394,
+        "n_pos": 124,
+        "accuracy": 0.8249,
+        "precision": 0.757,
+        "recall": 0.6532,
+        "f1": 0.7013,
+        "roc_auc": 0.8898,
+        "pr_auc": 0.8357,
+        "tn": 244,
+        "fp": 26,
+        "fn": 43,
+        "tp": 81
+      }
+    },
+    "mono": {
+      "binary": {
+        "n": 161,
+        "n_pos": 56,
+        "accuracy": 0.8012,
+        "precision": 0.8,
+        "recall": 0.5714,
+        "f1": 0.6667,
+        "roc_auc": 0.8981,
+        "pr_auc": 0.8489,
+        "tn": 97,
+        "fp": 8,
+        "fn": 24,
+        "tp": 32
+      }
+    },
+    "poly": {
+      "binary": {
+        "n": 233,
+        "n_pos": 68,
+        "accuracy": 0.8412,
+        "precision": 0.7313,
+        "recall": 0.7206,
+        "f1": 0.7259,
+        "roc_auc": 0.8924,
+        "pr_auc": 0.8368,
+        "tn": 147,
+        "fp": 18,
+        "fn": 19,
+        "tp": 49
+      }
+    }
+  },
+  "n_cells": {
+    "train": 1836,
+    "val": 394,
+    "test": 394
+  },
+  "device": "Tesla T4",
+  "versions": {
+    "torch": "2.11.0+cu130",
+    "timm": "1.0.30"
+  },
+  "seconds_total": 165.7
+}

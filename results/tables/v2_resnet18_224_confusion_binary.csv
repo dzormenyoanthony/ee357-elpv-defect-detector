@@ -1,0 +1,4 @@
+task,split,part,tn,fp,fn,tp,n_seeds
+t1,locked,overall,735,75,115,257,3
+t1,locked,mono,294,21,64,104,3
+t1,locked,poly,441,54,51,153,3

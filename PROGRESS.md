@@ -42,8 +42,10 @@ Legend: [x] done · [ ] to do · [~] in progress / awaiting decision
 - [x] `validate_runs.py` / `analyze_results.py` extended for v2 + grouped CV (OOF pooling, cut-point re-derivation)
 - [x] Local CPU dry runs: 02 (v1 regression, identical numbers), 03a, 03b, 03c, 04 all pass; validator + analysis + error analysis tested on v2/CV outputs
 - [x] Phase 4 code, notebooks and v1 error analysis committed before the Kaggle runs
-- [ ] **Project lead / teammates:** run 03a, 03b, 03c on Kaggle; extract the three zips into `results/`
-- [ ] Validate + analyse v2 runs; choose architecture on validation
+- [x] 03a ResNet18 v2 run on Kaggle (24 runs, T4, 3,730 s); 36/36 runs validate; tables, error analysis,
+      `reports/phase4_resnet18_v2.md` (added `summary_val` table and level-confusion CSV + split-labelled titles)
+- [ ] **Project lead / teammates:** run 03b, 03c on Kaggle; extract the zips into `results/`
+- [ ] Validate + analyse 03b/03c; choose architecture on validation (`summary_val.md`, T1 300 px locked)
 - [ ] Run 04 Grad-CAM on the chosen model; analyse poly false positives
 - [ ] (Optional) ResNet50; BenchmarkELimages stretch kept separate
 

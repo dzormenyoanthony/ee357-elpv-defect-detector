@@ -7,6 +7,7 @@ Reads every <runs-dir>/<run>/metrics.json and writes:
   summary_test.csv    locked/grouped splits: test metrics, mean and std over seeds per
                       (protocol, model, img_size, task, split)
   summary_test.md     the same as a readable Markdown table (mean ± std)
+  summary_val.csv/.md the same on VALIDATION metrics: the only basis for choosing an architecture
   summary_gcv.csv     grouped CV: metrics on POOLED out-of-fold predictions (all cells), plus per-fold mean/std
   summary_gcv.md      readable version
 """
@@ -59,7 +60,7 @@ def fmt(v):
 
 
 def md_table(df, group_keys, cols, count_label):
-    head = group_keys + [count_label] + [c.removeprefix("test_") for c in cols]
+    head = group_keys + [count_label] + [c.removeprefix("test_").removeprefix("val_") for c in cols]
     lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     for key, grp in df.groupby(group_keys, dropna=False):
         cells = [fmt(grp[c]) if c in grp else "n/a" for c in cols]
@@ -93,6 +94,16 @@ def main():
     md = md_table(seeded, KEYS, show, "seeds")
     (args.out_dir / "summary_test.md").write_text(md, encoding="utf-8")
     print(md)
+
+    # --- validation metrics (model selection uses these, never test)
+    val_cols = [c for c in seeded.columns if c.startswith("val_") and seeded[c].notna().any()]
+    vsum = g[val_cols].agg(["mean", "std"]).round(4)
+    vsum.insert(0, ("n_seeds", ""), g.size())
+    vsum.to_csv(args.out_dir / "summary_val.csv")
+    vshow = [f"val_{p}_{k}" for p in PARTS for k in ("f1", "roc_auc", "pr_auc", "fit_qwk")
+             if f"val_{p}_{k}" in val_cols]
+    vmd = md_table(seeded, KEYS, vshow, "seeds")
+    (args.out_dir / "summary_val.md").write_text(vmd, encoding="utf-8")
 
     # --- grouped CV: pooled out-of-fold predictions
     cv = runs[runs["split"] == "gcv"]

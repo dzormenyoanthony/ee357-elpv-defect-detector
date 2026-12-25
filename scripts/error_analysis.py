@@ -88,10 +88,14 @@ def level_confusions(G, tag):
     cols = [(k, col) for k in keys for col in ("level_pred", "level_pred_fit")
             if col in pd.concat(G[k]).columns and pd.concat(G[k])[col].notna().any()]
     fig, axes = plt.subplots(1, len(cols), figsize=(3.3 * len(cols), 3.3), squeeze=False)
+    rows = []
     for ax, (k, col) in zip(axes[0], cols):
         pooled = pd.concat(G[k])
         cm = pd.crosstab(pooled["level"], pooled[col].astype(int)).reindex(index=range(4), columns=range(4),
                                                                             fill_value=0).to_numpy()
+        for a in range(4):
+            rows.append({"task": k[0], "split": k[1], "levels": "fitted" if col.endswith("fit") else "raw",
+                         "true_level": LEVELS[a], **{f"pred_{LEVELS[b]}": int(cm[a, b]) for b in range(4)}})
         norm = cm / cm.sum(1, keepdims=True)
         ax.imshow(norm, cmap="Blues", vmin=0, vmax=1)
         for a in range(4):
@@ -103,10 +107,12 @@ def level_confusions(G, tag):
         ax.set_xlabel("predicted level")
         ax.set_ylabel("true level")
         ax.grid(False)
-        ax.set_title(f"{TASK_LABEL[k[0]]} ({'fitted cut-points' if col.endswith('fit') else 'raw'})", fontsize=9)
+        ax.set_title(f"{TASK_LABEL[k[0]]}, {SPLIT_LABEL[k[1]]}\n"
+                     f"({'fitted cut-points' if col.endswith('fit') else 'raw'})", fontsize=9)
     fig.suptitle("Defect-confidence level confusion (test, summed over seeds; shading = row %)", weight="bold")
     fig.tight_layout()
     plots.save(fig, f"{tag}_confusion_levels", config.FIGURES_DIR)
+    pd.DataFrame(rows).to_csv(config.TABLES_DIR / f"{tag}_confusion_levels.csv", index=False)
 
 
 def curves(G, tag, kind):
