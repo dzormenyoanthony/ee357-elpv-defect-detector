@@ -13,7 +13,7 @@ Deep-learning defect detection on **electroluminescence (EL)** images of solar c
 - **T1 test, locked split:** F1 0.810 ± 0.008 and ROC-AUC 0.939 ± 0.009 over 3 seeds.
 - **Module-grouped 6-fold CV (out-of-fold):** F1 0.758 and ROC-AUC 0.904.
 
-Full write-up: [`reports/technical_report.md`](reports/technical_report.md). Project rules and decisions: [`CLAUDE.md`](CLAUDE.md). Status: [`PROGRESS.md`](PROGRESS.md).
+Live demo: https://ee357-elpv-defect-detector.streamlit.app/. Full write-up: [`reports/technical_report.md`](reports/technical_report.md). Project rules and decisions: [`CLAUDE.md`](CLAUDE.md). Status: [`PROGRESS.md`](PROGRESS.md).
 
 ## 1. Setup (local, CPU only, about 5 minutes)
 
@@ -72,7 +72,7 @@ Every notebook is self-contained. It clones ELPV at the pinned commit, inlines t
 
 `app/app.py` runs the selected ConvNeXt-Tiny model (T1, 300 px, seed 42) in the browser. It shows the prediction, the defect score, an adjustable threshold and a Grad-CAM overlay. It uses exactly the preprocessing and Grad-CAM code behind the reported results.
 
-**Online:** the app is deployed on Streamlit Community Cloud (link in the repository description).
+**Online:** https://ee357-elpv-defect-detector.streamlit.app/ (Streamlit Community Cloud; a sleeping app takes about a minute to wake).
 
 **Locally:**
 
@@ -130,3 +130,6 @@ Every notebook is self-contained. It clones ELPV at the pinned commit, inlines t
 ## 7. Dataset and licence
 
 The dataset is ELPV (Buerhop-Lutz et al. 2018; Deitsch et al. 2019, 2021). Its images are licensed CC BY-NC-SA 4.0 (non-commercial use only). Citations are in [`data/README.md`](data/README.md).
+
+- **Code** (`src/`, `scripts/`, `app/app.py`, `notebooks/`, configuration files): [MIT License](LICENSE).
+- **ELPV-derived material** (the images including `app/samples/`, the trained weights in release v1.0, `data/splits/`, and per-cell predictions and Grad-CAM maps under `results/`): **CC BY-NC-SA 4.0**. Use is non-commercial only, with attribution and share-alike. See the scope note in [`LICENSE`](LICENSE).
