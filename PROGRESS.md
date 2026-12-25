@@ -59,6 +59,13 @@ Legend: [x] done · [ ] to do · [~] in progress / awaiting decision
 - [x] Phase 4 Grad-CAM outputs committed
 - [ ] (Optional) ResNet50; BenchmarkELimages stretch kept separate
 
-## Phase 5: Packaging
-- [ ] Reproducible README, final figures
-- [ ] IEEE-style technical report draft, slide outline, 11-member task split
+## Phase 5: Packaging (approved; final commit done)
+- [x] Deitsch et al. 2019 checked against the arXiv full text (CNN 88.42 %, SVM 82.44 % accuracy; 75/25 cell-level
+      stratified split, seed not stated; CNN = VGG-19 regression thresholded at 50 %)
+- [x] `scripts/literature_table.py` → `results/tables/literature_comparison.{csv,md}` (our runs in their metrics)
+- [x] `README.md` rewritten (setup, full reproduction, Kaggle re-runs); `data/README.md` split list updated
+- [x] Drafts: `reports/technical_report.md`, `reports/slides_outline.md`, `reports/task_split.md`
+- [x] Project lead reviewed drafts; roster filled in `task_split.md` (roles may be rearranged by the group)
+- [ ] Reference owner verifies refs [4]–[10]; reproducibility owner runs the fresh-clone test
+- [x] Final Phase 5 commit
+- [ ] Project lead: create the GitHub remote and push

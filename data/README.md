@@ -32,10 +32,12 @@ Cite (verbatim from the dataset README):
 | File | What it is |
 |---|---|
 | `elpv_split_seed42.csv` | **LOCKED.** Random cell-level split, 70/15/15, stratified by level × type, seed 42 (1836 / 394 / 394). |
-| `elpv_split_grouped_seed42.csv` | **CANDIDATE** (pending approval). Whole *leakage groups* per split (1832 / 300 / 492). |
+| `elpv_split_grouped_seed42.csv` | Whole *leakage groups* per split (1832 / 300 / 492). Used for the Phase 3 (v1) T1 grouped runs. |
+| `elpv_gcv6_seed42.csv` | **Grouped 6-fold CV** (Phase 4, protocol v2): the 36 leakage groups in 6 folds of 6 groups (360–590 cells per fold); column `fold`. |
 | `near_identical_candidates.csv` | pHash candidate pairs with structure-residual r and the near-identical verdict. |
 
-Columns of the split CSVs: `cell_id, path, prob, level (0-3), binary (prob>=0.5), type, pseudo_module, leakage_group, split`.
+Columns of the split CSVs: `cell_id, path, prob, level (0-3), binary (prob>=0.5), type, pseudo_module, leakage_group, split`
+(the grouped-CV file has `fold` instead of `split`).
 
 - `pseudo_module` is an **inferred** source module (cells appear stored module by module, 60 per module). It is a hypothesis, not ground truth.
 - `leakage_group` merges pseudo-modules linked by ≥3 near-identical cell pairs.
