@@ -109,3 +109,27 @@ def make_grouped_split(df: pd.DataFrame, groups: pd.Series, seed: int = config.S
         if score < best_score:
             best, best_score = assign, score
     return pd.Series(names[best[g_codes]], index=df.index, name="split")
+
+
+def make_grouped_folds(df: pd.DataFrame, groups: pd.Series, n_folds: int = 6, seed: int = config.SPLIT_SEED,
+                       n_trials: int = 20000) -> pd.Series:
+    """K-fold assignment of whole leakage groups (grouped CV), balanced by the same seeded search:
+    minimise |fold size fraction - 1/K| + L1 distance of each fold's (level x type) mix from overall."""
+    key = strata(df)
+    onehot = pd.get_dummies(key).to_numpy(float)
+    g_codes, g_uniq = pd.factorize(groups)
+    G = np.zeros((len(g_uniq), onehot.shape[1]))
+    np.add.at(G, g_codes, onehot)
+    overall = G.sum(0) / G.sum()
+    rng = np.random.default_rng(seed)
+    best, best_score = None, np.inf
+    for _ in range(n_trials):
+        # balanced random assignment: each fold gets len(groups)/K groups (+-1)
+        assign = rng.permutation(np.arange(len(g_uniq)) % n_folds)
+        score = 0.0
+        for k in range(n_folds):
+            c = G[assign == k].sum(0)
+            score += abs(c.sum() / G.sum() - 1 / n_folds) + np.abs(c / c.sum() - overall).sum()
+        if score < best_score:
+            best, best_score = assign, score
+    return pd.Series(best[g_codes], index=df.index, name="fold")

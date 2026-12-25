@@ -1,0 +1,13 @@
+task,split,part,tn,fp,fn,tp,n_seeds
+t1,grouped,overall,621,372,113,370,3
+t1,grouped,mono,243,84,81,168,3
+t1,grouped,poly,378,288,32,202,3
+t1,locked,overall,667,143,102,270,3
+t1,locked,mono,283,32,58,110,3
+t1,locked,poly,384,111,44,160,3
+t2,locked,overall,648,162,120,252,3
+t2,locked,mono,248,67,49,119,3
+t2,locked,poly,400,95,71,133,3
+t3,locked,overall,716,94,119,253,3
+t3,locked,mono,298,17,63,105,3
+t3,locked,poly,418,77,56,148,3

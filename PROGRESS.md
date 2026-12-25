@@ -19,7 +19,7 @@ Legend: [x] done · [ ] to do · [~] in progress / awaiting decision
 - [x] Gate decision: keep both splits; grouped split for T1 only (D3 updated)
 - [x] Initial commit
 
-## Phase 3: Baseline (Kaggle notebook) (at gate, 2026-12-25; results in)
+## Phase 3: Baseline (Kaggle notebook) (approved 2026-12-25)
 - [x] `src/elpv/metrics.py` (T1 + T2/T3, overall/mono/poly) and `src/elpv/train.py` (two-stage timm fine-tuning)
 - [x] `scripts/build_notebooks.py` → `notebooks/02_baseline_resnet18.ipynb` (inlines src + splits, SHA-256 checked)
 - [x] 12 runs configured: locked × {T1,T2,T3} × seeds {42,43,44} + grouped × T1 × 3 seeds
@@ -30,13 +30,22 @@ Legend: [x] done · [ ] to do · [~] in progress / awaiting decision
 - [x] `scripts/validate_runs.py`: 12/12 runs valid (splits match, metrics reproducible)
 - [x] `analyze_results.py` → `results/tables/{runs_all,summary_test}.csv`, `summary_test.md`
 - [x] Write-up: `reports/phase3_baseline.md`
-- [~] **Gate decision:** Phase 4 plan (protocol v2, grouped CV, architectures, Grad-CAM)
+- [x] Gate decision: Phase 4 plan approved (D7–D10)
 
-## Phase 4: Comparison models and explainability
-- [ ] EfficientNet-B0, ConvNeXt-Tiny (+ ResNet50 if time)
-- [ ] Mono vs poly error analysis, confusion matrices, ROC/PR curves
-- [ ] Grad-CAM on TP / FP / FN (mono and poly)
-- [ ] (Optional stretch) BenchmarkELimages segmentation study, kept separate
+## Phase 4: Comparison models and explainability (in progress)
+- [x] Gate decisions D7–D10 locked in CLAUDE.md (protocol v2, 6-fold grouped CV T1+T3 seed 42, 3 architectures, Grad-CAM plan)
+- [x] Part E error analysis on v1 predictions (`scripts/error_analysis.py`, `reports/phase4_error_analysis_v1.md`)
+- [x] `data/splits/elpv_gcv6_seed42.csv`: 6 folds × 6 leakage groups (360–590 cells per fold)
+- [x] Protocol v2 in `train.py` (val-loss selection, patience 8, ≤ 30 epochs, 300 px, T3 val-fitted cut-points, fixed-epoch CV)
+- [x] `explain.py` (Grad-CAM, TP/FP/FN selection, Adebayo cascading randomisation, figures)
+- [x] Notebooks: 03a ResNet18 v2 (+224 px ablation), 03b EfficientNet-B0, 03c ConvNeXt-Tiny, 04 Grad-CAM; 02 rebuilt (v1 settings explicit)
+- [x] `validate_runs.py` / `analyze_results.py` extended for v2 + grouped CV (OOF pooling, cut-point re-derivation)
+- [x] Local CPU dry runs: 02 (v1 regression, identical numbers), 03a, 03b, 03c, 04 all pass; validator + analysis + error analysis tested on v2/CV outputs
+- [x] Phase 4 code, notebooks and v1 error analysis committed before the Kaggle runs
+- [ ] **Project lead / teammates:** run 03a, 03b, 03c on Kaggle; extract the three zips into `results/`
+- [ ] Validate + analyse v2 runs; choose architecture on validation
+- [ ] Run 04 Grad-CAM on the chosen model; analyse poly false positives
+- [ ] (Optional) ResNet50; BenchmarkELimages stretch kept separate
 
 ## Phase 5: Packaging
 - [ ] Reproducible README, final figures

@@ -13,6 +13,8 @@ ELPV_DATA_DIR = ELPV_DIR / "src" / "elpv_dataset" / "data"  # holds labels.csv a
 SPLITS_DIR = ROOT / "data" / "splits"
 SPLIT_CSV = SPLITS_DIR / "elpv_split_seed42.csv"
 GROUPED_SPLIT_CSV = SPLITS_DIR / "elpv_split_grouped_seed42.csv"
+GCV_CSV = SPLITS_DIR / "elpv_gcv6_seed42.csv"  # 6-fold grouped CV over leakage groups (protocol v2)
+GCV_FOLDS = 6
 
 RESULTS_DIR = ROOT / "results"
 RUNS_DIR = RESULTS_DIR / "runs"

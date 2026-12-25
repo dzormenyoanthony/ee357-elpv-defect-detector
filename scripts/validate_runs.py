@@ -3,8 +3,9 @@
     python scripts/validate_runs.py [--runs-dir results/runs]
 
 For every run folder: required files present; config matches folder name; not a dry run;
-val/test predictions match the committed split CSV cell-for-cell (and labels match ELPV);
-metrics.json is reproduced exactly by recomputing from predictions.csv. Exit code 1 on any failure.
+val/test predictions match the committed split CSV (or grouped-CV fold) cell-for-cell, labels match ELPV;
+metrics.json is reproduced exactly by recomputing from predictions.csv; T3 fitted cut-points are
+re-derived from the run's own val predictions (proving no test data was used). Exit code 1 on failure.
 """
 import argparse
 import json
@@ -19,7 +20,7 @@ import pandas as pd  # noqa: E402
 from elpv import config, metrics  # noqa: E402
 
 REQUIRED = ("config.json", "history.csv", "metrics.json", "predictions.csv")
-SPLIT_FILES = {"locked": config.SPLIT_CSV, "grouped": config.GROUPED_SPLIT_CSV}
+SPLIT_FILES = {"locked": config.SPLIT_CSV, "grouped": config.GROUPED_SPLIT_CSV, "gcv": config.GCV_CSV}
 
 
 def check_run(d: Path, splits: dict) -> list:
@@ -28,7 +29,11 @@ def check_run(d: Path, splits: dict) -> list:
         return errs
     cfg = json.loads((d / "config.json").read_text())
     r = json.loads((d / "metrics.json").read_text())
-    name = f"{cfg['model_name']}_{cfg['task']}_{cfg['split_name']}_seed{cfg['seed']}"
+    if cfg.get("protocol", "v1") == "v1":
+        name = f"{cfg['model_name']}_{cfg['task']}_{cfg['split_name']}_seed{cfg['seed']}"
+    else:
+        split_tag = cfg["split_name"] + (f"-f{cfg['fold']}" if cfg.get("fold") is not None else "")
+        name = f"{cfg['model_name']}-{cfg['img_size']}_{cfg['task']}_{split_tag}_seed{cfg['seed']}_{cfg['protocol']}"
     if name != d.name:
         errs.append(f"config run name {name} != folder")
     if r["config"] != cfg:
@@ -36,12 +41,14 @@ def check_run(d: Path, splits: dict) -> list:
     if cfg.get("max_samples"):
         errs.append("DRY RUN (max_samples set)")
     s = splits[cfg["split_name"]]
+    if cfg["split_name"] == "gcv":
+        s = s.assign(split=np.where(s["fold"] == cfg["fold"], "test", "train"))
     expected = {k: int(v) for k, v in s["split"].value_counts().items()}
     if r["n_cells"] != expected:
         errs.append(f"n_cells {r['n_cells']} != {expected}")
 
     p = pd.read_csv(d / "predictions.csv")
-    for part in ("val", "test"):
+    for part in [x for x in ("val", "test") if x in expected]:
         got = np.sort(p.loc[p["split"] == part, "cell_id"].to_numpy())
         exp = np.sort(s.loc[s["split"] == part, "cell_id"].to_numpy())
         if not np.array_equal(got, exp):
@@ -58,8 +65,24 @@ def check_run(d: Path, splits: dict) -> list:
         if json.loads(json.dumps(rec)) != r[part]:
             errs.append(f"{part} metrics not reproducible from predictions.csv")
 
+    cut = r.get("t3_cutpoints")
+    if cut:
+        if not (p["level_pred_fit"] == metrics.apply_cutpoints(p["prob_pred"], cut["cutpoints"])).all():
+            errs.append("level_pred_fit inconsistent with stored cut-points")
+        if cut["source"] == "fitted_on_val":
+            v = p[p["split"] == "val"]
+            if metrics.fit_cutpoints(v["level"], v["prob_pred"])[0] != cut["cutpoints"]:
+                errs.append("T3 cut-points not reproducible from val predictions")
+        elif cut["source"] == "given" and cut["cutpoints"] != [float(c) for c in cfg["cutpoints"]]:
+            errs.append("given cut-points differ from config")
+
     h = pd.read_csv(d / "history.csv")
-    if not ((h["stage"] == 1).sum() == cfg["stage1_epochs"] and (h["stage"] == 2).sum() >= 1):
+    n1, n2 = (h["stage"] == 1).sum(), (h["stage"] == 2).sum()
+    if cfg.get("fixed_epochs"):
+        if not (n1 == cfg["stage1_epochs"] and n2 == cfg["stage2_epochs"]):
+            errs.append(f"fixed-epoch history has {n1}+{n2} epochs, expected "
+                        f"{cfg['stage1_epochs']}+{cfg['stage2_epochs']}")
+    elif not (n1 == cfg["stage1_epochs"] and n2 >= 1):
         errs.append("history stage/epoch counts unexpected")
     return errs
 

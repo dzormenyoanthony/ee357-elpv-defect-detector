@@ -1,8 +1,13 @@
 """Two-stage transfer-learning training for ELPV (runs in Kaggle/Colab; CPU only for smoke tests).
 
 Stage 1: backbone frozen (BatchNorm statistics frozen too), only the classifier head trains.
-Stage 2: all layers fine-tuned at a lower learning rate, early stopping on the val selection metric.
+Stage 2: all layers fine-tuned at a lower learning rate, early stopping on val.
 The best epoch across both stages is restored before predicting val and test.
+
+Protocols (CLAUDE.md):
+  v1  224 px, select/early-stop on val F1 (T1) or QWK (T2/T3), patience 6, <= 25 stage-2 epochs
+  v2  300 px, select/early-stop on val LOSS, patience 8, <= 30 stage-2 epochs, T3 cut-points fitted on val
+  fixed_epochs=True (grouped CV): no val set; train the given epochs and keep the final weights.
 
 Tasks (see CLAUDE.md):
   t1  binary defective (prob >= 0.5), 1 logit, BCE with pos_weight
@@ -37,16 +42,22 @@ IMAGENET_STD = (0.229, 0.224, 0.225)
 class TrainConfig:
     model_name: str = "resnet18"
     task: str = "t1"                 # t1 | t2 | t3
-    split_name: str = "locked"       # locked | grouped
+    split_name: str = "locked"       # locked | grouped | gcv
     seed: int = 42
-    img_size: int = 224
-    batch_size: int = 64
+    protocol: str = "v2"             # v1 | v2 (see module docstring)
+    img_size: int = 300
+    batch_size: int = 32
     stage1_epochs: int = 5
-    stage2_epochs: int = 25
+    stage2_epochs: int = 30
     lr_stage1: float = 1e-3
     lr_stage2: float = 1e-4
     weight_decay: float = 1e-4
-    patience: int = 6                # stage-2 early stopping, in epochs
+    patience: int = 8                # stage-2 early stopping, in epochs
+    selection: str = "val_loss"      # val_loss (v2) | metric (v1: F1 for T1, QWK for T2/T3)
+    fit_cutpoints: bool = True       # T3: fit level cut-points on val (needs a val set)
+    cutpoints: Optional[list] = None  # T3: use these cut-points instead (grouped CV)
+    fixed_epochs: bool = False       # train exactly the given epochs, no val, keep final weights
+    fold: Optional[int] = None       # grouped-CV fold held out as test
     num_workers: int = 2
     pretrained: bool = True
     amp: bool = True                 # mixed precision on CUDA only
@@ -55,7 +66,10 @@ class TrainConfig:
 
     @property
     def run_name(self) -> str:
-        return f"{self.model_name}_{self.task}_{self.split_name}_seed{self.seed}"
+        if self.protocol == "v1":   # legacy names of the committed Phase 3 runs
+            return f"{self.model_name}_{self.task}_{self.split_name}_seed{self.seed}"
+        split = self.split_name + (f"-f{self.fold}" if self.fold is not None else "")
+        return f"{self.model_name}-{self.img_size}_{self.task}_{split}_seed{self.seed}_{self.protocol}"
 
 
 def seed_everything(seed: int):
@@ -176,7 +190,11 @@ def run_experiment(cfg: TrainConfig, images: np.ndarray, df: pd.DataFrame, out_r
         if cfg.max_samples:
             idx = np.random.default_rng(cfg.seed).choice(idx, min(cfg.max_samples, len(idx)), replace=False)
             idx.sort()
-        parts[s] = idx
+        if len(idx):
+            parts[s] = idx
+    has_val = "val" in parts
+    if not has_val and not cfg.fixed_epochs:
+        raise ValueError("no val cells: use fixed_epochs=True (grouped CV)")
     sub = {s: df.iloc[i].reset_index(drop=True) for s, i in parts.items()}
     g = torch.Generator().manual_seed(cfg.seed)
     loaders = {
@@ -215,16 +233,21 @@ def run_experiment(cfg: TrainConfig, images: np.ndarray, df: pd.DataFrame, out_r
                 tot += loss.item() * len(x)
                 n += len(x)
             sched.step()
+            row = {"stage": stage, "epoch": ep, "lr": lr_now, "train_loss": round(tot / n, 5)}
 
+            if not has_val:  # fixed-epoch run: the final epoch is the model
+                best = {"score": None, "state": None, "epoch": ep, "stage": stage}
+                history.append({**row, "seconds": round(time.time() - te, 1)})
+                log(f"[{cfg.run_name}] stage {stage} ep {ep:02d} train_loss {tot / n:.4f}")
+                continue
             val_out = predict(model, loaders["val"], device, use_amp)
-            val_y = torch.as_tensor(task_targets(sub["val"], cfg.task)).to(val_out.device)
+            val_y = torch.as_tensor(task_targets(sub["val"], cfg.task))
             val_loss = loss_fn(val_out.to(device), val_y.to(device)).item()
             vp = prediction_frame(sub["val"], val_out, cfg.task)
-            score = M.selection_metric(vp, cfg.task)
+            score = -val_loss if cfg.selection == "val_loss" else M.selection_metric(vp, cfg.task)
             vb = M.binary_metrics(vp["binary"], vp["binary_score"])
-            history.append({"stage": stage, "epoch": ep, "lr": lr_now,
-                            "train_loss": round(tot / n, 5), "val_loss": round(val_loss, 5),
-                            "val_selection": score, "val_f1": vb["f1"], "val_roc_auc": vb["roc_auc"],
+            history.append({**row, "val_loss": round(val_loss, 5), "val_selection": score,
+                            "val_f1": vb["f1"], "val_roc_auc": vb["roc_auc"],
                             "seconds": round(time.time() - te, 1)})
             improved = score > best["score"]
             if improved:
@@ -234,16 +257,33 @@ def run_experiment(cfg: TrainConfig, images: np.ndarray, df: pd.DataFrame, out_r
                 since_best += 1
             log(f"[{cfg.run_name}] stage {stage} ep {ep:02d} train_loss {tot / n:.4f} "
                 f"val_loss {val_loss:.4f} val_sel {score:.4f}{' *' if improved else ''}")
-            if stage == 2 and since_best >= cfg.patience:
+            if stage == 2 and since_best >= cfg.patience and not cfg.fixed_epochs:
                 log(f"[{cfg.run_name}] early stop (no val improvement for {cfg.patience} epochs)")
                 break
 
-    model.load_state_dict(best["state"])
+    if best["state"] is not None:
+        model.load_state_dict(best["state"])
+    else:
+        best["state"] = copy.deepcopy(model.state_dict())
+    eval_parts = [s for s in ("val", "test") if s in parts]
     preds = pd.concat([prediction_frame(sub[s], predict(model, loaders[s], device, use_amp), cfg.task)
-                       for s in ("val", "test")], ignore_index=True)
+                       for s in eval_parts], ignore_index=True)
+
+    cut = {}
+    if cfg.task == "t3":
+        if cfg.cutpoints is not None:
+            cut = {"cutpoints": [float(c) for c in cfg.cutpoints], "source": "given"}
+        elif cfg.fit_cutpoints and has_val:
+            v = preds[preds["split"] == "val"]
+            c, q_fit, q_raw = M.fit_cutpoints(v["level"], v["prob_pred"])
+            cut = {"cutpoints": c, "source": "fitted_on_val", "val_qwk_fitted": q_fit, "val_qwk_raw": q_raw}
+        if cut:
+            preds["level_pred_fit"] = M.apply_cutpoints(preds["prob_pred"], cut["cutpoints"])
+
     result = {
         "run": cfg.run_name, "config": asdict(cfg),
         "best_stage": best["stage"], "best_epoch": best["epoch"], "val_selection": best["score"],
+        "t3_cutpoints": cut or None,
         "val": M.evaluate(preds[preds["split"] == "val"], cfg.task),
         "test": M.evaluate(preds[preds["split"] == "test"], cfg.task),
         "n_cells": {s: int(len(i)) for s, i in parts.items()},
