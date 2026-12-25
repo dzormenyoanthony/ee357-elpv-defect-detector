@@ -68,4 +68,20 @@ Legend: [x] done · [ ] to do · [~] in progress / awaiting decision
 - [x] Project lead reviewed drafts; roster filled in `task_split.md` (roles may be rearranged by the group)
 - [ ] Reference owner verifies refs [4]–[10]; reproducibility owner runs the fresh-clone test
 - [x] Final Phase 5 commit
-- [ ] Project lead: create the GitHub remote and push
+- [x] GitHub: public repo https://github.com/dzormenyoanthony/ee357-elpv-defect-detector, `main` pushed
+      (2026-12-25). Classmates' student IDs were stripped from all history before the first push (names kept);
+      the local pre-rewrite backup was deleted. `data/raw/` and `models/*.pt` stay gitignored.
+- [x] Licence: code under MIT (`LICENSE`); ELPV images, sample cells, weights and data-derived files stay
+      CC BY-NC-SA 4.0 (`DATA_LICENSE.md`)
+
+## Live demo (Streamlit)
+- [x] `app/app.py`: sample test cells + upload, Grad-CAM overlay (exact `explain.py` layer), threshold slider,
+      checkpoint verification against the committed seed-42 predictions; separate `app/requirements.txt`
+- [x] Checkpoint `models/convnext_tiny_t1_seed42.pt` verified locally: identical seed-42 test metrics
+      (ROC-AUC 0.9366, F1 0.8046; max |score diff| 0.002 on 394 cells, 0 decision flips)
+- [x] UI polish for presentation (one-screen layout at 1080p, score-vs-threshold bar, outcome badges, legend)
+- [x] Release v1.0 with the checkpoint (111,341,663 bytes, SHA-256 `f4297df5…7c96`); the app auto-downloads it
+      if missing and keeps it only if the hash matches; six sample cells bundled in `app/samples/`
+- [x] Deployed on Streamlit Community Cloud: https://ee357-elpv-defect-detector.streamlit.app/
+      (repo `main`, `app/app.py`, Python ≥ 3.12, CPU-only PyTorch wheels); set as the repo homepage
+- [ ] Group: rehearse with the live app (open it a few minutes early; a sleeping app takes about a minute to wake)
