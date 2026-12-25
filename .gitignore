@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+*.egg-info/
+
+# Data (fetched by scripts/fetch_data.py; never commit images)
+data/raw/
+
+# Training artefacts (keep metrics/predictions/figures, drop weights and bundles)
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.zip
+results/runs/**/checkpoints/
+
+# Local scratch / OS / editors
+results/tables/eda_stdout.txt
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

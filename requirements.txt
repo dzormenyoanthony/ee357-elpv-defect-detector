@@ -1,0 +1,9 @@
+# Local (CPU) environment: EDA, splits, metric analysis, figures.
+# GPU training deps (torch, timm, pytorch-grad-cam) are installed inside the Kaggle/Colab notebooks.
+# Versions are those used to produce the committed Phase 2 results (Python 3.14.7).
+numpy==2.5.5
+pandas==3.1.2
+matplotlib==3.11.2
+scikit-learn==1.10.0
+pillow==13.0.0
+ImageHash==5.0.3
