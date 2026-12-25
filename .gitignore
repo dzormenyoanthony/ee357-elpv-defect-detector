@@ -23,3 +23,7 @@ results/tables/eda_stdout.txt
 Thumbs.db
 .vscode/
 .idea/
+
+# Demo weights (see models/README.md)
+models/*
+!models/README.md

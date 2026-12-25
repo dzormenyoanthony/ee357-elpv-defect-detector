@@ -454,6 +454,17 @@ model = train.build_model(MODEL_NAME, TASK, pretrained=False)
 model.load_state_dict(torch.load(ckpt, map_location="cpu"))
 model.eval()
 """),
+        md("""
+## 6b · Export the checkpoint for the live demo
+Copies `best.pt` to the top of the output folder (`/kaggle/working/<model>_<task>_seed<k>.pt`) so it can be downloaded
+from the *Output* tab. Place it in the repo as `models/convnext_tiny_t1_seed42.pt` (gitignored).
+"""),
+        code("""
+import shutil
+demo_ckpt = WORK / f"{MODEL_NAME}_{TASK}_seed{SEED}.pt"
+shutil.copy2(ckpt, demo_ckpt)
+print(demo_ckpt, f"{demo_ckpt.stat().st_size / 1e6:.1f} MB")
+"""),
         md("## 7 · Select TP / FP / FN cells (test set) and compute Grad-CAM"),
         code("""
 import numpy as np, pandas as pd
