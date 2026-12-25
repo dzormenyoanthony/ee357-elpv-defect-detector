@@ -1,0 +1,334 @@
+{
+  "run": "resnet18_t2_locked_seed43",
+  "config": {
+    "model_name": "resnet18",
+    "task": "t2",
+    "split_name": "locked",
+    "seed": 43,
+    "img_size": 224,
+    "batch_size": 64,
+    "stage1_epochs": 5,
+    "stage2_epochs": 25,
+    "lr_stage1": 0.001,
+    "lr_stage2": 0.0001,
+    "weight_decay": 0.0001,
+    "patience": 6,
+    "num_workers": 2,
+    "pretrained": true,
+    "amp": true,
+    "max_samples": null,
+    "save_checkpoint": false
+  },
+  "best_stage": 1,
+  "best_epoch": 2,
+  "val_selection": 0.3705,
+  "val": {
+    "overall": {
+      "binary": {
+        "n": 394,
+        "n_pos": 123,
+        "accuracy": 0.7411,
+        "precision": 0.5652,
+        "recall": 0.7398,
+        "f1": 0.6408,
+        "roc_auc": 0.816,
+        "pr_auc": 0.7495,
+        "tn": 201,
+        "fp": 70,
+        "fn": 32,
+        "tp": 91
+      },
+      "levels": {
+        "n": 394,
+        "macro_f1": 0.3559,
+        "balanced_accuracy": 0.4071,
+        "qwk": 0.3705,
+        "mae_prob": 0.4209,
+        "confusion": [
+          [
+            82,
+            69,
+            22,
+            54
+          ],
+          [
+            10,
+            19,
+            6,
+            9
+          ],
+          [
+            3,
+            3,
+            2,
+            8
+          ],
+          [
+            12,
+            12,
+            7,
+            76
+          ]
+        ]
+      }
+    },
+    "mono": {
+      "binary": {
+        "n": 162,
+        "n_pos": 55,
+        "accuracy": 0.7716,
+        "precision": 0.6216,
+        "recall": 0.8364,
+        "f1": 0.7132,
+        "roc_auc": 0.8991,
+        "pr_auc": 0.8497,
+        "tn": 79,
+        "fp": 28,
+        "fn": 9,
+        "tp": 46
+      },
+      "levels": {
+        "n": 162,
+        "macro_f1": 0.4483,
+        "balanced_accuracy": 0.4431,
+        "qwk": 0.6207,
+        "mae_prob": 0.4041,
+        "confusion": [
+          [
+            65,
+            1,
+            22,
+            1
+          ],
+          [
+            10,
+            2,
+            6,
+            0
+          ],
+          [
+            3,
+            0,
+            2,
+            3
+          ],
+          [
+            8,
+            0,
+            7,
+            32
+          ]
+        ]
+      }
+    },
+    "poly": {
+      "binary": {
+        "n": 232,
+        "n_pos": 68,
+        "accuracy": 0.7198,
+        "precision": 0.5172,
+        "recall": 0.6618,
+        "f1": 0.5806,
+        "roc_auc": 0.7616,
+        "pr_auc": 0.6748,
+        "tn": 122,
+        "fp": 42,
+        "fn": 23,
+        "tp": 45
+      },
+      "levels": {
+        "n": 232,
+        "macro_f1": 0.2496,
+        "balanced_accuracy": 0.3776,
+        "qwk": 0.2249,
+        "mae_prob": 0.4326,
+        "confusion": [
+          [
+            17,
+            68,
+            0,
+            53
+          ],
+          [
+            0,
+            17,
+            0,
+            9
+          ],
+          [
+            0,
+            3,
+            0,
+            5
+          ],
+          [
+            4,
+            12,
+            0,
+            44
+          ]
+        ]
+      }
+    }
+  },
+  "test": {
+    "overall": {
+      "binary": {
+        "n": 394,
+        "n_pos": 124,
+        "accuracy": 0.6929,
+        "precision": 0.5113,
+        "recall": 0.5484,
+        "f1": 0.5292,
+        "roc_auc": 0.7386,
+        "pr_auc": 0.6268,
+        "tn": 205,
+        "fp": 65,
+        "fn": 56,
+        "tp": 68
+      },
+      "levels": {
+        "n": 394,
+        "macro_f1": 0.3317,
+        "balanced_accuracy": 0.3914,
+        "qwk": 0.2541,
+        "mae_prob": 0.4272,
+        "confusion": [
+          [
+            73,
+            64,
+            32,
+            57
+          ],
+          [
+            15,
+            18,
+            2,
+            9
+          ],
+          [
+            4,
+            5,
+            4,
+            3
+          ],
+          [
+            16,
+            18,
+            11,
+            63
+          ]
+        ]
+      }
+    },
+    "mono": {
+      "binary": {
+        "n": 161,
+        "n_pos": 56,
+        "accuracy": 0.6708,
+        "precision": 0.5246,
+        "recall": 0.5714,
+        "f1": 0.547,
+        "roc_auc": 0.756,
+        "pr_auc": 0.6699,
+        "tn": 76,
+        "fp": 29,
+        "fn": 24,
+        "tp": 32
+      },
+      "levels": {
+        "n": 161,
+        "macro_f1": 0.3583,
+        "balanced_accuracy": 0.3881,
+        "qwk": 0.3683,
+        "mae_prob": 0.4128,
+        "confusion": [
+          [
+            53,
+            1,
+            32,
+            2
+          ],
+          [
+            12,
+            1,
+            2,
+            2
+          ],
+          [
+            4,
+            0,
+            4,
+            1
+          ],
+          [
+            14,
+            1,
+            11,
+            21
+          ]
+        ]
+      }
+    },
+    "poly": {
+      "binary": {
+        "n": 233,
+        "n_pos": 68,
+        "accuracy": 0.7082,
+        "precision": 0.5,
+        "recall": 0.5294,
+        "f1": 0.5143,
+        "roc_auc": 0.721,
+        "pr_auc": 0.5832,
+        "tn": 129,
+        "fp": 36,
+        "fn": 32,
+        "tp": 36
+      },
+      "levels": {
+        "n": 233,
+        "macro_f1": 0.253,
+        "balanced_accuracy": 0.3658,
+        "qwk": 0.1999,
+        "mae_prob": 0.4372,
+        "confusion": [
+          [
+            20,
+            63,
+            0,
+            55
+          ],
+          [
+            3,
+            17,
+            0,
+            7
+          ],
+          [
+            0,
+            5,
+            0,
+            2
+          ],
+          [
+            2,
+            17,
+            0,
+            42
+          ]
+        ]
+      }
+    }
+  },
+  "n_cells": {
+    "train": 1836,
+    "val": 394,
+    "test": 394
+  },
+  "device": "Tesla T4",
+  "versions": {
+    "torch": "2.11.0+cu130",
+    "timm": "1.0.30"
+  },
+  "seconds_total": 53.4
+}
