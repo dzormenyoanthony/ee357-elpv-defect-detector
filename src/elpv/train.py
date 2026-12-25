@@ -293,7 +293,8 @@ def run_experiment(cfg: TrainConfig, images: np.ndarray, df: pd.DataFrame, out_r
     }
     (out_dir / "config.json").write_text(json.dumps(asdict(cfg), indent=2))
     pd.DataFrame(history).to_csv(out_dir / "history.csv", index=False)
-    preds.to_csv(out_dir / "predictions.csv", index=False, float_format="%.6f")
+    # 9 significant digits round-trip float32, so ROC/PR-AUC recomputed from the CSV match metrics.json
+    preds.to_csv(out_dir / "predictions.csv", index=False, float_format="%.9g")
     (out_dir / "metrics.json").write_text(json.dumps(result, indent=2))
     if cfg.save_checkpoint:
         (out_dir / "checkpoints").mkdir(exist_ok=True)

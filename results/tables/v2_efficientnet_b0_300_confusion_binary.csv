@@ -1,0 +1,16 @@
+task,split,part,tn,fp,fn,tp,n_seeds
+t1,gcv,overall,1398,405,267,554,1
+t1,gcv,mono,532,173,114,255,1
+t1,gcv,poly,866,232,153,299,1
+t1,locked,overall,717,93,112,260,3
+t1,locked,mono,276,39,51,117,3
+t1,locked,poly,441,54,61,143,3
+t2,locked,overall,666,144,108,264,3
+t2,locked,mono,250,65,40,128,3
+t2,locked,poly,416,79,68,136,3
+t3,gcv,overall,1608,195,513,308,1
+t3,gcv,mono,685,20,274,95,1
+t3,gcv,poly,923,175,239,213,1
+t3,locked,overall,607,203,144,228,3
+t3,locked,mono,245,70,65,103,3
+t3,locked,poly,362,133,79,125,3

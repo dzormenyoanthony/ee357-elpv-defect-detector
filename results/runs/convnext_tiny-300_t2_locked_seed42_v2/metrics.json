@@ -1,0 +1,341 @@
+{
+  "run": "convnext_tiny-300_t2_locked_seed42_v2",
+  "config": {
+    "model_name": "convnext_tiny",
+    "task": "t2",
+    "split_name": "locked",
+    "seed": 42,
+    "protocol": "v2",
+    "img_size": 300,
+    "batch_size": 32,
+    "stage1_epochs": 5,
+    "stage2_epochs": 30,
+    "lr_stage1": 0.001,
+    "lr_stage2": 0.0001,
+    "weight_decay": 0.0001,
+    "patience": 8,
+    "selection": "val_loss",
+    "fit_cutpoints": true,
+    "cutpoints": null,
+    "fixed_epochs": false,
+    "fold": null,
+    "num_workers": 2,
+    "pretrained": true,
+    "amp": true,
+    "max_samples": null,
+    "save_checkpoint": false
+  },
+  "best_stage": 2,
+  "best_epoch": 18,
+  "val_selection": -0.8608915209770203,
+  "t3_cutpoints": null,
+  "val": {
+    "overall": {
+      "binary": {
+        "n": 394,
+        "n_pos": 123,
+        "accuracy": 0.8604,
+        "precision": 0.7429,
+        "recall": 0.8455,
+        "f1": 0.7909,
+        "roc_auc": 0.933,
+        "pr_auc": 0.905,
+        "tn": 235,
+        "fp": 36,
+        "fn": 19,
+        "tp": 104
+      },
+      "levels": {
+        "n": 394,
+        "macro_f1": 0.6044,
+        "balanced_accuracy": 0.6683,
+        "qwk": 0.7494,
+        "mae_prob": 0.1894,
+        "confusion": [
+          [
+            179,
+            23,
+            23,
+            2
+          ],
+          [
+            7,
+            25,
+            12,
+            0
+          ],
+          [
+            4,
+            0,
+            10,
+            2
+          ],
+          [
+            13,
+            2,
+            18,
+            74
+          ]
+        ]
+      }
+    },
+    "mono": {
+      "binary": {
+        "n": 162,
+        "n_pos": 55,
+        "accuracy": 0.8704,
+        "precision": 0.7656,
+        "recall": 0.8909,
+        "f1": 0.8235,
+        "roc_auc": 0.9507,
+        "pr_auc": 0.9286,
+        "tn": 92,
+        "fp": 15,
+        "fn": 6,
+        "tp": 49
+      },
+      "levels": {
+        "n": 162,
+        "macro_f1": 0.5978,
+        "balanced_accuracy": 0.64,
+        "qwk": 0.7914,
+        "mae_prob": 0.1704,
+        "confusion": [
+          [
+            77,
+            7,
+            4,
+            1
+          ],
+          [
+            4,
+            7,
+            7,
+            0
+          ],
+          [
+            1,
+            0,
+            5,
+            2
+          ],
+          [
+            6,
+            0,
+            9,
+            32
+          ]
+        ]
+      }
+    },
+    "poly": {
+      "binary": {
+        "n": 232,
+        "n_pos": 68,
+        "accuracy": 0.8534,
+        "precision": 0.7237,
+        "recall": 0.8088,
+        "f1": 0.7639,
+        "roc_auc": 0.9192,
+        "pr_auc": 0.8864,
+        "tn": 143,
+        "fp": 21,
+        "fn": 13,
+        "tp": 55
+      },
+      "levels": {
+        "n": 232,
+        "macro_f1": 0.605,
+        "balanced_accuracy": 0.6891,
+        "qwk": 0.7176,
+        "mae_prob": 0.2026,
+        "confusion": [
+          [
+            102,
+            16,
+            19,
+            1
+          ],
+          [
+            3,
+            18,
+            5,
+            0
+          ],
+          [
+            3,
+            0,
+            5,
+            0
+          ],
+          [
+            7,
+            2,
+            9,
+            42
+          ]
+        ]
+      }
+    }
+  },
+  "test": {
+    "overall": {
+      "binary": {
+        "n": 394,
+        "n_pos": 124,
+        "accuracy": 0.8756,
+        "precision": 0.766,
+        "recall": 0.871,
+        "f1": 0.8151,
+        "roc_auc": 0.9352,
+        "pr_auc": 0.9097,
+        "tn": 237,
+        "fp": 33,
+        "fn": 16,
+        "tp": 108
+      },
+      "levels": {
+        "n": 394,
+        "macro_f1": 0.5908,
+        "balanced_accuracy": 0.6353,
+        "qwk": 0.7632,
+        "mae_prob": 0.1858,
+        "confusion": [
+          [
+            179,
+            21,
+            24,
+            2
+          ],
+          [
+            9,
+            24,
+            10,
+            1
+          ],
+          [
+            6,
+            2,
+            8,
+            0
+          ],
+          [
+            9,
+            3,
+            20,
+            76
+          ]
+        ]
+      }
+    },
+    "mono": {
+      "binary": {
+        "n": 161,
+        "n_pos": 56,
+        "accuracy": 0.9006,
+        "precision": 0.8226,
+        "recall": 0.9107,
+        "f1": 0.8644,
+        "roc_auc": 0.9546,
+        "pr_auc": 0.933,
+        "tn": 94,
+        "fp": 11,
+        "fn": 5,
+        "tp": 51
+      },
+      "levels": {
+        "n": 161,
+        "macro_f1": 0.6009,
+        "balanced_accuracy": 0.623,
+        "qwk": 0.8094,
+        "mae_prob": 0.1745,
+        "confusion": [
+          [
+            78,
+            5,
+            5,
+            0
+          ],
+          [
+            5,
+            7,
+            5,
+            0
+          ],
+          [
+            4,
+            0,
+            5,
+            0
+          ],
+          [
+            4,
+            0,
+            13,
+            30
+          ]
+        ]
+      }
+    },
+    "poly": {
+      "binary": {
+        "n": 233,
+        "n_pos": 68,
+        "accuracy": 0.8584,
+        "precision": 0.7215,
+        "recall": 0.8382,
+        "f1": 0.7755,
+        "roc_auc": 0.9201,
+        "pr_auc": 0.8938,
+        "tn": 143,
+        "fp": 22,
+        "fn": 11,
+        "tp": 57
+      },
+      "levels": {
+        "n": 233,
+        "macro_f1": 0.5784,
+        "balanced_accuracy": 0.636,
+        "qwk": 0.7311,
+        "mae_prob": 0.1936,
+        "confusion": [
+          [
+            101,
+            16,
+            19,
+            2
+          ],
+          [
+            4,
+            17,
+            5,
+            1
+          ],
+          [
+            2,
+            2,
+            3,
+            0
+          ],
+          [
+            5,
+            3,
+            7,
+            46
+          ]
+        ]
+      }
+    }
+  },
+  "n_cells": {
+    "train": 1836,
+    "val": 394,
+    "test": 394
+  },
+  "device": "Tesla T4",
+  "versions": {
+    "torch": "2.11.0+cu130",
+    "timm": "1.0.30"
+  },
+  "seconds_total": 438.3
+}

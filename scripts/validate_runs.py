@@ -4,8 +4,9 @@
 
 For every run folder: required files present; config matches folder name; not a dry run;
 val/test predictions match the committed split CSV (or grouped-CV fold) cell-for-cell, labels match ELPV;
-metrics.json is reproduced exactly by recomputing from predictions.csv; T3 fitted cut-points are
-re-derived from the run's own val predictions (proving no test data was used). Exit code 1 on failure.
+metrics.json is reproduced exactly by recomputing from predictions.csv (ROC/PR-AUC: see RANK_KEYS); T3 fitted
+cut-points are re-derived from the run's own val predictions (proving no test data was used).
+Exit code 1 on failure; WARN runs are valid.
 """
 import argparse
 import json
@@ -21,12 +22,27 @@ from elpv import config, metrics  # noqa: E402
 
 REQUIRED = ("config.json", "history.csv", "metrics.json", "predictions.csv")
 SPLIT_FILES = {"locked": config.SPLIT_CSV, "grouped": config.GROUPED_SPLIT_CSV, "gcv": config.GCV_CSV}
+# ROC/PR-AUC depend on score ranks. Runs made before predictions were written at 9 significant digits
+# (train.py) stored scores at 6 decimals, which ties saturated scores that were distinct in memory.
+# Such a run is a WARN (valid) when every threshold and level metric matches exactly, the rank-metric gap
+# is at most RANK_TOL and the CSV scores contain ties; analyze_results.py reports the CSV-recomputed values.
+RANK_KEYS = {"roc_auc", "pr_auc"}
+RANK_TOL = 0.05
 
 
-def check_run(d: Path, splits: dict) -> list:
+def diff_paths(a, b, path=""):
+    """(path, stored, recomputed) for every leaf that differs between two metric dicts."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return [x for k in sorted(set(a) | set(b)) for x in diff_paths(a.get(k), b.get(k), f"{path}.{k}")]
+    return [] if a == b else [(path, a, b)]
+
+
+def check_run(d: Path, splits: dict) -> tuple:
+    """(errors, warnings) for one run folder."""
+    warns = []
     errs = [f"missing {f}" for f in REQUIRED if not (d / f).exists()]
     if errs:
-        return errs
+        return errs, warns
     cfg = json.loads((d / "config.json").read_text())
     r = json.loads((d / "metrics.json").read_text())
     if cfg.get("protocol", "v1") == "v1":
@@ -61,9 +77,17 @@ def check_run(d: Path, splits: dict) -> list:
         errs.append("binary_score NaN or outside [0,1]")
 
     for part in ("val", "test"):
-        rec = metrics.evaluate(p[p["split"] == part], cfg["task"])
-        if json.loads(json.dumps(rec)) != r[part]:
-            errs.append(f"{part} metrics not reproducible from predictions.csv")
+        rec = json.loads(json.dumps(metrics.evaluate(p[p["split"] == part], cfg["task"])))
+        diffs = diff_paths(r[part], rec)
+        if not diffs:
+            continue
+        rank_only = all(path.rsplit(".", 1)[-1] in RANK_KEYS for path, _, _ in diffs)
+        worst = max(abs(a - b) for _, a, b in diffs) if rank_only else None
+        if rank_only and worst <= RANK_TOL and p["binary_score"].duplicated().any():
+            warns.append(f"{part}: {len(diffs)} ROC/PR-AUC values differ by <= {worst:.4f} (tied 6-dp scores); "
+                         "threshold/level metrics exact")
+        else:
+            errs.append(f"{part} metrics not reproducible from predictions.csv: {diffs[:3]}")
 
     cut = r.get("t3_cutpoints")
     if cut:
@@ -84,7 +108,7 @@ def check_run(d: Path, splits: dict) -> list:
                         f"{cfg['stage1_epochs']}+{cfg['stage2_epochs']}")
     elif not (n1 == cfg["stage1_epochs"] and n2 >= 1):
         errs.append("history stage/epoch counts unexpected")
-    return errs
+    return errs, warns
 
 
 def main():
@@ -93,17 +117,18 @@ def main():
     args = ap.parse_args()
     splits = {k: pd.read_csv(v) for k, v in SPLIT_FILES.items()}
     dirs = sorted(d for d in args.runs_dir.iterdir() if d.is_dir())
-    bad = 0
+    bad = n_warn = 0
     for d in dirs:
-        errs = check_run(d, splits)
+        errs, warns = check_run(d, splits)
         r = json.loads((d / "metrics.json").read_text()) if (d / "metrics.json").exists() else {}
         info = (f"device={r.get('device')} best=stage{r.get('best_stage')}/ep{r.get('best_epoch')} "
                 f"{r.get('seconds_total')}s") if r else ""
-        print(f"{'OK  ' if not errs else 'FAIL'} {d.name:32s} {info}")
-        for e in errs:
+        print(f"{'FAIL' if errs else 'WARN' if warns else 'OK  '} {d.name:32s} {info}")
+        for e in errs + warns:
             print(f"     - {e}")
         bad += bool(errs)
-    print(f"\n{len(dirs) - bad}/{len(dirs)} runs valid")
+        n_warn += bool(warns) and not errs
+    print(f"\n{len(dirs) - bad}/{len(dirs)} runs valid ({n_warn} with warnings)")
     sys.exit(1 if bad else 0)
 
 

@@ -10,7 +10,7 @@ GitHub repo nor an uploaded Kaggle dataset. Never edit the .ipynb files by hand;
   03a_resnet18_v2.ipynb                protocol v2 + 224 vs 300 px ablation
   03b_efficientnet_b0_v2.ipynb         protocol v2
   03c_convnext_tiny_v2.ipynb           protocol v2
-  04_gradcam.ipynb                     Grad-CAM + Adebayo randomisation check (set MODEL_NAME first)
+  04_gradcam.ipynb                     Grad-CAM (+ all-FP mono/poly panels) + Adebayo randomisation check
 """
 import hashlib
 import json
@@ -401,11 +401,12 @@ def gradcam_notebook():
 **EE 357 · Group 31 · KNUST · Phase 4.**
 1. Retrains the chosen model (locked split, seed 42, protocol v2, 300 px) and keeps its checkpoint.
 2. Computes Grad-CAM on test cells: most confident **true positives**, highest-scoring **false positives** and
-   lowest-scoring **false negatives**, each for mono and poly.
+   lowest-scoring **false negatives**, each for mono and poly; plus dedicated panels showing **every mono and every
+   poly false positive** (up to `N_FP_MAX` each), with the FP count printed on the figure.
 3. Runs the **cascading model-parameter randomisation** check (Adebayo et al., *Sanity Checks for Saliency Maps*,
    NeurIPS 2018). Layers are re-initialised top-down; faithful maps should decorrelate (Spearman ρ → 0).
 
-**Before running:** set `MODEL_NAME` (and `TASK`) in section 1 to the architecture chosen on **validation** results.
+`MODEL_NAME` / `TASK` in section 1 are preset to the architecture chosen on **validation** results (ConvNeXt-Tiny, T1).
 
 {KAGGLE_HOWTO}
 **Output:** `/kaggle/working/{zip_name}`. Extract it into the repo's `results/` folder → `results/gradcam/<model>/`.
@@ -415,9 +416,10 @@ def gradcam_notebook():
         md("## 1 · Settings"),
         code("""
 import os
-MODEL_NAME = "resnet18"   # <-- set to the architecture chosen on validation (resnet18 | efficientnet_b0 | convnext_tiny)
+MODEL_NAME = "convnext_tiny"   # chosen on validation T1 (reports/phase4_architectures_v2.md)
 TASK = "t1"               # single-output task: t1 (binary logit) or t3 (ordinal regression output)
 SEED, IMG_SIZE, N_PER = 42, 300, 6
+N_FP_MAX = 24             # dedicated FP panels: every mono / poly false positive, up to this many per type
 N_SANITY = 12             # cells used for the randomisation check
 TRAIN_KW = dict(protocol="v2", batch_size=32, stage1_epochs=5, stage2_epochs=30, patience=8, selection="val_loss",
                 lr_stage1=1e-3, lr_stage2=1e-4, weight_decay=1e-4, num_workers=2)
@@ -425,7 +427,7 @@ TRAIN_KW = dict(protocol="v2", batch_size=32, stage1_epochs=5, stage2_epochs=30,
 DRY_RUN = os.environ.get("ELPV_DRY_RUN") == "1"   # CPU smoke test; never use dry-run outputs
 if DRY_RUN:
     TRAIN_KW.update(stage1_epochs=1, stage2_epochs=1, patience=1, batch_size=16, num_workers=0, max_samples=96)
-    N_PER, N_SANITY = 2, 4
+    N_PER, N_SANITY, N_FP_MAX = 2, 4, 6
 assert TASK in ("t1", "t3"), "Grad-CAM here targets a single model output (T1 or T3)"
 print(MODEL_NAME, TASK, "dry run:", DRY_RUN)
 """),
@@ -479,6 +481,30 @@ for cat in ("TP", "FP", "FN"):
                                      f"Grad-CAM, {MODEL_NAME} {TASK.upper()}: {names[cat]}, test set")
     print(plots.save(fig, f"gradcam_{MODEL_NAME}_{cat}", FIG))
 """),
+        md("""
+## 8b · Dedicated false-positive panels: every mono and every poly FP
+Under grouped CV, mono false alarms are the weak spot (Phase 4 reports), so all false positives of each type are
+shown, not just the top `N_PER`. On the locked test split these counts are small; the count is printed on each
+figure and saved to `fp_counts.csv`, and must be quoted as a limitation.
+"""),
+        code("""
+fp_parts = [explain.false_positives(test, t, max_n=N_FP_MAX) for t in ("mono", "poly")]
+fp_counts = pd.DataFrame([c for _, c in fp_parts])
+fp_counts.to_csv(GC_DIR / "fp_counts.csv", index=False)
+print(fp_counts.to_string(index=False))
+fp_sel = pd.concat([rows for rows, _ in fp_parts], ignore_index=True)
+fp_sel["cam_row"] = np.arange(len(fp_sel))
+fp_cams = (explain.gradcam(model, MODEL_NAME, explain.input_batch(images, fp_sel, TASK, IMG_SIZE), device)
+           if len(fp_sel) else np.zeros((0, IMG_SIZE, IMG_SIZE)))
+fp_sel.drop(columns=["cam_row"]).to_csv(GC_DIR / "fp_cells.csv", index=False)
+np.savez_compressed(GC_DIR / "cams_fp.npz", cell_id=fp_sel["cell_id"].to_numpy(),
+                    category=fp_sel["category"].to_numpy(), cam=fp_cams.astype(np.float16))
+for (rows, counts), t in zip(fp_parts, ("mono", "poly")):
+    rows = rows.merge(fp_sel[["cell_id", "cam_row"]], on="cell_id")
+    fig = explain.plot_fp_panel(images, rows, fp_cams, counts,
+                                f"Grad-CAM, {MODEL_NAME} {TASK.upper()}: all {t} false positives, test set")
+    print(plots.save(fig, f"gradcam_{MODEL_NAME}_FP_{t}_all", FIG))
+"""),
         md("## 9 · Sanity check: cascading model-parameter randomisation (Adebayo et al., 2018)"),
         code("""
 san_cells = (sel.sort_values(["rank", "category", "type"]).head(N_SANITY)).reset_index(drop=True)
@@ -509,7 +535,8 @@ print(zip_path, f"{zip_path.stat().st_size / 1e6:.2f} MB")
 ## What to bring back
 1. Download **`elpv_gradcam_<model>.zip`** (Kaggle: *Output* tab of the saved version).
 2. Extract it **into the repo's `results/` folder** → `results/gradcam/<model>/`, containing `figures/`, `cams.npz`,
-   `selected_cells.csv`, `sanity_cascading_randomization.{csv,json}` and `run/<run_name>/` (metrics, predictions).
+   `selected_cells.csv`, `fp_cells.csv`, `fp_counts.csv`, `cams_fp.npz`,
+   `sanity_cascading_randomization.{csv,json}` and `run/<run_name>/` (metrics, predictions).
    PowerShell: `Expand-Archive elpv_gradcam_<model>.zip -DestinationPath results -Force`
 """),
     ]

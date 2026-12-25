@@ -49,6 +49,20 @@ def select_cells(test_pred: pd.DataFrame, n_per: int = 6) -> pd.DataFrame:
     return pd.concat(out, ignore_index=True)
 
 
+def false_positives(test_pred: pd.DataFrame, cell_type: str, max_n: int = 24) -> tuple:
+    """All test false positives of one cell type, highest score first (capped at max_n), plus counts.
+
+    Returns (rows, counts) with counts = {type, negatives, false_positives, fp_rate, shown}.
+    """
+    p = test_pred[test_pred["type"] == cell_type]
+    neg = p[p["binary"] == 0]
+    fp = neg[neg["binary_score"] >= 0.5].sort_values("binary_score", ascending=False)
+    rows = fp.head(max_n).assign(category=f"FP_{cell_type}", rank=lambda d: np.arange(len(d)))
+    counts = {"type": cell_type, "negatives": len(neg), "false_positives": len(fp),
+              "fp_rate": round(len(fp) / max(len(neg), 1), 4), "shown": len(rows)}
+    return rows, counts
+
+
 def input_batch(images: np.ndarray, rows: pd.DataFrame, task: str, img_size: int) -> torch.Tensor:
     """Eval-mode preprocessing (no augmentation) for the given rows; rows need column `idx` (image index)."""
     ds = CellDataset(images[rows["idx"].to_numpy()], task_targets(rows, task), train=False, img_size=img_size)
@@ -140,6 +154,39 @@ def plot_category_grid(images, sel: pd.DataFrame, cams: np.ndarray, category: st
         axes[2 * r, 0].text(-0.08, 0.5, t, rotation=90, ha="right", va="center", fontsize=10, weight="bold",
                             color=TYPE_COLORS[t], transform=axes[2 * r, 0].transAxes)
     fig.suptitle(title, weight="bold", fontsize=10)
+    fig.tight_layout()
+    return fig
+
+
+def plot_fp_panel(images, rows: pd.DataFrame, cams: np.ndarray, counts: dict, title: str, per_row: int = 8):
+    """Every (shown) false positive of one cell type: image above its Grad-CAM overlay, highest score first.
+    The subtitle states how many FPs exist, so a small count is visible as a limitation on the figure itself."""
+    import matplotlib.pyplot as plt
+    from .plots import TYPE_COLORS
+
+    t = counts["type"]
+    n = max(len(rows), 1)
+    n_cols = min(per_row, n)
+    n_blocks = -(-n // n_cols)
+    fig, axes = plt.subplots(2 * n_blocks, n_cols, figsize=(1.75 * n_cols, 3.7 * n_blocks + 0.6), squeeze=False)
+    for ax in axes.ravel():
+        ax.axis("off")
+    for i, (_, row) in enumerate(rows.iterrows()):
+        b, c = divmod(i, n_cols)
+        img = images[row["idx"]]
+        a0, a1 = axes[2 * b, c], axes[2 * b + 1, c]
+        a0.imshow(img, cmap="gray", vmin=0, vmax=255)
+        a0.set_title(f"#{row['cell_id']} p={row['prob']:.2f}\nscore {row['binary_score']:.2f}", fontsize=7,
+                     color=TYPE_COLORS[t])
+        a1.imshow(img, cmap="gray", vmin=0, vmax=255)
+        a1.imshow(np.array(cams[row["cam_row"]]), cmap="inferno", alpha=0.45, vmin=0, vmax=1,
+                  extent=(0, img.shape[1], img.shape[0], 0))
+    if rows.empty:
+        axes[0, 0].text(0.5, 0.5, f"no {t} false positives", ha="center", va="center", fontsize=9,
+                        transform=axes[0, 0].transAxes)
+    sub = (f"{counts['false_positives']} {t} false positives among {counts['negatives']} negative (p < 0.5) {t} test cells "
+           f"(FP rate {100 * counts['fp_rate']:.1f}%); showing {counts['shown']}, highest score first")
+    fig.suptitle(f"{title}\n{sub}", weight="bold", fontsize=10)
     fig.tight_layout()
     return fig
 

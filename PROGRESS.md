@@ -44,9 +44,17 @@ Legend: [x] done · [ ] to do · [~] in progress / awaiting decision
 - [x] Phase 4 code, notebooks and v1 error analysis committed before the Kaggle runs
 - [x] 03a ResNet18 v2 run on Kaggle (24 runs, T4, 3,730 s); 36/36 runs validate; tables, error analysis,
       `reports/phase4_resnet18_v2.md` (added `summary_val` table and level-confusion CSV + split-labelled titles)
-- [ ] **Project lead / teammates:** run 03b, 03c on Kaggle; extract the zips into `results/`
-- [ ] Validate + analyse 03b/03c; choose architecture on validation (`summary_val.md`, T1 300 px locked)
-- [ ] Run 04 Grad-CAM on the chosen model; analyse poly false positives
+- [x] 03b EfficientNet-B0 v2 (21 runs, T4, 3,647 s): 21/21 valid (8 WARN: ROC/PR-AUC ties from 6-dp scores);
+      `reports/phase4_efficientnet_b0_v2.md`. Below ResNet18 on every val T1 metric; T3 fails under the shared recipe
+- [x] Validator WARN path for rank-metric ties; analysis recomputes metrics from predictions.csv; train.py writes
+      `%.9g`; notebooks rebuilt
+- [x] 03c ConvNeXt-Tiny v2 (21 runs, T4, 6,470 s); 78/78 runs valid; all tables + error analyses regenerated;
+      `reports/phase4_architectures_v2.md` (3-way comparison)
+- [x] Architecture chosen on validation (T1 300 px locked): **ConvNeXt-Tiny** (val AUC 0.938 ± 0.004, best on every seed)
+- [x] Notebook 04 preset to `convnext_tiny` / `t1`, with dedicated all-FP mono and poly panels (+ `fp_counts.csv`);
+      CPU dry run passes
+- [ ] **Project lead:** run 04 on Kaggle; extract `elpv_gradcam_convnext_tiny.zip` into `results/`
+- [ ] Analyse Grad-CAM: TP/FP/FN grids, mono vs poly FPs, Adebayo sanity check
 - [ ] (Optional) ResNet50; BenchmarkELimages stretch kept separate
 
 ## Phase 5: Packaging

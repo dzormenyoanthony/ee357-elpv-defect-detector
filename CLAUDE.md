@@ -90,6 +90,8 @@ reports/         technical report, slides outline, task split, phase write-ups
 - Run names: v1 `<model>_<task>_<split>_seed<k>` (e.g. `resnet18_t1_locked_seed42`);
   v2 `<model>-<px>_<task>_<split>[-f<fold>]_seed<k>_v2` (e.g. `convnext_tiny-300_t3_gcv-f2_seed42_v2`).
 - Every downloaded run batch: `validate_runs.py` must pass before `analyze_results.py` / `error_analysis.py`.
+  WARN = valid (only ROC/PR-AUC differ, from tied 6-dp scores in pre-`%.9g` runs). Tables always use metrics
+  recomputed from `predictions.csv`, never the stored `metrics.json` values.
 - Update `PROGRESS.md` after every milestone.
 
 ## Commands

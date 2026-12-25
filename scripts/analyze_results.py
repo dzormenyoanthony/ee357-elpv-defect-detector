@@ -2,7 +2,8 @@
 
     python scripts/analyze_results.py [--runs-dir results/runs] [--out-dir results/tables]
 
-Reads every <runs-dir>/<run>/metrics.json and writes:
+Reads every <runs-dir>/<run>/metrics.json (config, timing) and recomputes val/test metrics from
+predictions.csv, then writes:
   runs_all.csv        one row per run (val + test, overall/mono/poly; v1 and v2; CV folds included)
   summary_test.csv    locked/grouped splits: test metrics, mean and std over seeds per
                       (protocol, model, img_size, task, split)
@@ -40,15 +41,17 @@ def flatten_eval(ev: dict, prefix: str) -> dict:
     return row
 
 
-def flatten(r: dict) -> dict:
+def flatten(r: dict, preds: pd.DataFrame) -> dict:
+    """One runs_all row. val/test metrics are recomputed from predictions.csv (the committed record), which
+    equals metrics.json except ROC/PR-AUC of runs with tied 6-dp scores (see validate_runs.RANK_KEYS)."""
     c = r["config"]
     row = {"run": r["run"], "protocol": c.get("protocol", "v1"), "model": c["model_name"],
            "img_size": c["img_size"], "task": c["task"], "split": c["split_name"], "seed": c["seed"],
            "fold": c.get("fold"), "best_stage": r["best_stage"], "best_epoch": r["best_epoch"],
            "dry_run": bool(c.get("max_samples")), "device": r.get("device"), "seconds_total": r.get("seconds_total"),
            "t3_cutpoints": (r.get("t3_cutpoints") or {}).get("cutpoints")}
-    row.update(flatten_eval(r["val"], "val"))
-    row.update(flatten_eval(r["test"], "test"))
+    for part in ("val", "test"):
+        row.update(flatten_eval(metrics.evaluate(preds[preds["split"] == part], c["task"]), part))
     return row
 
 
@@ -77,7 +80,8 @@ def main():
     files = sorted(args.runs_dir.glob("*/metrics.json"))
     if not files:
         sys.exit(f"no metrics.json under {args.runs_dir}")
-    runs = pd.DataFrame([flatten(json.loads(f.read_text())) for f in files])
+    runs = pd.DataFrame([flatten(json.loads(f.read_text()), pd.read_csv(f.parent / "predictions.csv"))
+                         for f in files])
     if runs["dry_run"].any():
         print(f"WARNING: {runs['dry_run'].sum()} dry-run (max_samples) runs found; never report these numbers.")
     args.out_dir.mkdir(parents=True, exist_ok=True)
