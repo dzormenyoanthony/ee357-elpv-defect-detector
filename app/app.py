@@ -2,8 +2,9 @@
 
     .venv/Scripts/python -m streamlit run app/app.py          # from the repo root
 
-Needs the checkpoint at models/convnext_tiny_t1_seed42.pt (or set ELPV_DEMO_CKPT); see README "Running the live demo".
-Sample cells are read from the local ELPV clone (scripts/fetch_data.py); uploads work without it.
+Checkpoint: models/convnext_tiny_t1_seed42.pt (or ELPV_DEMO_CKPT). If missing, it is downloaded once from the GitHub
+release v1.0 and accepted only if its SHA-256 matches. The six sample cells ship in app/samples/ (ELPV, CC BY-NC-SA 4.0),
+so neither the dataset clone nor a manual download is needed on Streamlit Community Cloud.
 Preprocessing (train.CellDataset, eval mode) and Grad-CAM (explain.gradcam, target layer stages[-1]) are the exact
 code used for the reported results.
 """
@@ -24,6 +25,11 @@ from elpv import config  # noqa: E402
 
 MODEL_NAME, TASK, IMG_SIZE = "convnext_tiny", "t1", 300
 CKPT = Path(os.environ.get("ELPV_DEMO_CKPT", ROOT / "models" / "convnext_tiny_t1_seed42.pt"))
+CKPT_URL = ("https://github.com/dzormenyoanthony/ee357-elpv-defect-detector/releases/download/v1.0/"
+            "convnext_tiny_t1_seed42.pt")
+CKPT_SHA256 = "f4297df51b7c7b8ad2018493a0ec457f875de066dc99d454d0e1172b7aa27c96"
+CKPT_BYTES = 111341663
+SAMPLE_DIR = ROOT / "app" / "samples"
 RUN_DIR = ROOT / "results" / "gradcam" / "convnext_tiny" / "run" / "convnext_tiny-300_t1_locked_seed42_v2"
 VERIFY_TOL = 0.02   # max |score difference| vs the committed (GPU, mixed-precision) predictions
 # Locked-split test cells, seed-42 outcomes from RUN_DIR/predictions.csv (threshold 0.5)
@@ -133,14 +139,39 @@ def overlay(img: np.ndarray, cam: np.ndarray, alpha: float) -> np.ndarray:
     return ((1 - alpha) * gray + alpha * heat).clip(0, 1)
 
 
+def sample_path(cid: int, rel_path: str):
+    """Bundled copy in app/samples/ first, then the local ELPV clone; None if neither exists."""
+    for f in (SAMPLE_DIR / Path(rel_path).name, config.ELPV_DATA_DIR / rel_path):
+        if f.exists():
+            return f
+    return None
+
+
+def download_checkpoint(dest: Path):
+    """Fetch the release checkpoint to a temp file and move it into place only if size and SHA-256 match."""
+    import hashlib
+    import urllib.request
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(".part")
+    h = hashlib.sha256()
+    with urllib.request.urlopen(CKPT_URL, timeout=60) as r, open(tmp, "wb") as out:
+        for chunk in iter(lambda: r.read(1 << 20), b""):
+            h.update(chunk)
+            out.write(chunk)
+    if tmp.stat().st_size != CKPT_BYTES or h.hexdigest() != CKPT_SHA256:
+        tmp.unlink(missing_ok=True)
+        raise ValueError("downloaded file failed the size/SHA-256 check")
+    tmp.replace(dest)
+
+
 @st.cache_data(show_spinner="Verifying checkpoint against committed predictions…")
 def verify(_model, ckpt_mtime: float):
     """Re-score the sample cells and compare with the committed seed-42 test predictions."""
     split, ref = split_table(), committed_scores()
     diffs = []
     for cid, _ in SAMPLES:
-        f = config.ELPV_DATA_DIR / split.loc[cid, "path"]
-        if not f.exists():
+        f = sample_path(cid, split.loc[cid, "path"])
+        if f is None:
             return None
         score, _ = predict(_model, to_uint8_gray(Image.open(f)))
         diffs.append(abs(score - ref.loc[cid]))
@@ -171,10 +202,14 @@ def main():
     st.html(f'<div class="hdr"><span class="pill">{HEADER}</span><h1>EL Solar-Cell Defect Detector</h1><hr></div>')
 
     if not CKPT.exists():
-        st.warning(f"Checkpoint not found: `{CKPT.relative_to(ROOT) if CKPT.is_relative_to(ROOT) else CKPT}`")
-        st.markdown("Download `best.pt` from the Kaggle output of notebook 04 and save it as "
-                    "`models/convnext_tiny_t1_seed42.pt` (see README, *Running the live demo*).")
-        st.stop()
+        try:
+            with st.spinner("Downloading model checkpoint (111 MB, first start only)…"):
+                download_checkpoint(CKPT)
+        except Exception as e:  # network error or hash mismatch: explain and stop
+            st.warning(f"Checkpoint not available ({e}).")
+            st.markdown(f"Download it from the [v1.0 release]({CKPT_URL}) and save it as "
+                        "`models/convnext_tiny_t1_seed42.pt` (see README, *Running the live demo*).")
+            st.stop()
     model = load_model(str(CKPT))
 
     with st.sidebar:
@@ -186,13 +221,13 @@ def main():
             pick = st.selectbox("Locked-split test cell", range(len(SAMPLES)), format_func=lambda i: labels[i])
             cid = SAMPLES[pick][0]
             row = split_table().loc[cid]
-            f = config.ELPV_DATA_DIR / row["path"]
-            if f.exists():
+            f = sample_path(cid, row["path"])
+            if f is not None:
                 img = to_uint8_gray(Image.open(f))
                 meta = {"cid": cid, "type": row["type"], "level": int(row["level"]), "binary": int(row["binary"]),
                         "ref": float(committed_scores().loc[cid])}
             else:
-                st.info("Sample images need the local ELPV clone: run `scripts/fetch_data.py`, or upload an image.")
+                st.info("Sample image missing from app/samples/ and no local ELPV clone; upload an image instead.")
         else:
             up = st.file_uploader("EL cell image", type=["png", "jpg", "jpeg", "bmp", "tif", "tiff"])
             if up is not None:
@@ -209,7 +244,7 @@ def main():
         dev = verify(model, CKPT.stat().st_mtime)
         if dev is None:
             st.badge("Checkpoint loaded · not verified", icon=":material/help:", color="gray")
-            st.caption("ELPV clone missing, so the sample cells cannot be re-scored.")
+            st.caption("Sample cells missing, so the checkpoint could not be re-scored.")
         elif dev <= VERIFY_TOL:
             st.badge("Checkpoint verified", icon=":material/verified:", color="green")
             st.caption(f"Matches committed seed-42 test predictions (max |Δ| = {dev:.4f}).")

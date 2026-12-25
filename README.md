@@ -72,32 +72,38 @@ Every notebook is self-contained. It clones ELPV at the pinned commit, inlines t
 
 `app/app.py` runs the selected ConvNeXt-Tiny model (T1, 300 px, seed 42) in the browser. It shows the prediction, the defect score, an adjustable threshold and a Grad-CAM overlay. It uses exactly the preprocessing and Grad-CAM code behind the reported results.
 
-**1. Install** (verified on Python 3.14.7, Windows, CPU):
+**Online:** the app is deployed on Streamlit Community Cloud (link in the repository description).
 
-```bash
-.venv/Scripts/python -m pip install -r app/requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
-```
+**Locally:**
 
-**2. Get the checkpoint.** Weights are gitignored, so each machine downloads them once. Notebook 04 trains the model and writes `best.pt` to the Kaggle output; the results zip leaves it out. You can fetch it in either of two ways:
+1. **Install** (Python 3.12–3.14, CPU; the file already points pip at the CPU-only PyTorch wheels):
 
-- **Kaggle website:** open the saved notebook 04 version, go to **Output**, then open `gradcam/convnext_tiny/run/convnext_tiny-300_t1_locked_seed42_v2/checkpoints/best.pt` and download it. The current notebook also copies it to the top-level file `convnext_tiny_t1_seed42.pt`.
-- **Kaggle CLI** (`pip install kaggle` plus an API token in `~/.kaggle/kaggle.json`), from the repo root (PowerShell):
+   ```bash
+   .venv/Scripts/python -m pip install -r app/requirements.txt
+   ```
 
-  ```powershell
-  kaggle kernels output <kaggle-username>/<notebook-slug> -p kaggle_out; Copy-Item kaggle_out\gradcam\convnext_tiny\run\convnext_tiny-300_t1_locked_seed42_v2\checkpoints\best.pt models\convnext_tiny_t1_seed42.pt
-  ```
+2. **Launch** from the repo root:
 
-Save the file as **`models/convnext_tiny_t1_seed42.pt`**. On startup the app re-scores six test cells and compares them with the committed predictions. It shows "Checkpoint verified" when they match, and a red warning when the file is wrong.
+   ```bash
+   .venv/Scripts/python -m streamlit run app/app.py
+   ```
 
-**3. Launch** from the repo root:
+   The app opens at http://localhost:8501.
 
-```bash
-.venv/Scripts/python -m streamlit run app/app.py
-```
+**Checkpoint.**
+- On first start, if `models/convnext_tiny_t1_seed42.pt` is missing, the app downloads it (111 MB) from this repository's **v1.0 release**.
+- The file is kept only if its size and SHA-256 match.
+- The app then re-scores the six bundled test cells and shows **Checkpoint verified** when they match the committed seed-42 predictions, or a red warning when they don't.
+- To provide the file manually, download `convnext_tiny_t1_seed42.pt` from the release and save it in `models/`.
+- To retrieve the original checkpoint from the notebook 04 Kaggle output, take `gradcam/convnext_tiny/run/convnext_tiny-300_t1_locked_seed42_v2/checkpoints/best.pt`. The current notebook also copies it to the top-level file `convnext_tiny_t1_seed42.pt`.
 
-The app opens at http://localhost:8501. The sample test cells need the local ELPV clone (`scripts/fetch_data.py`); uploads work without it.
+**Sample cells.** The six demo cells ship in `app/samples/` (ELPV images, CC BY-NC-SA 4.0, attribution in `app/samples/README.md`), so the demo needs neither the dataset clone nor any manual download. Uploads accept PNG, JPG, BMP and TIFF.
 
-**Fallback if a laptop cannot install PyTorch.** Create a **private** Hugging Face Space with the Streamlit SDK. Copy in `app/app.py`, `src/elpv/`, `data/splits/`, the `results/gradcam/convnext_tiny/run/` folder, `.streamlit/` and the checkpoint (stored with Git LFS), keep the same folder layout, set `app_file: app/app.py` in the Space's README header, and use `app/requirements.txt` as the Space's `requirements.txt`. Keep the Space private: the model is trained on CC BY-NC-SA data.
+**Deploying to Streamlit Community Cloud:**
+- At https://share.streamlit.io choose **Create app → Deploy a public app from GitHub**.
+- Settings: repository `dzormenyoanthony/ee357-elpv-defect-detector`, branch `main`, main file path `app/app.py`.
+- Under **Advanced settings**, choose Python **3.12** or newer.
+- Dependencies come from `app/requirements.txt`, which sits next to the entrypoint, and the theme from `.streamlit/config.toml`.
 
 ## 5. Layout
 
@@ -106,8 +112,8 @@ The app opens at http://localhost:8501. The sample test cells need the local ELP
 | `src/elpv/` | Shared package: `config` (all constants), `data` (loading, splits), `dedup` (near-identical cells), `metrics`, `train` (two-stage timm fine-tuning), `explain` (Grad-CAM), `plots` |
 | `scripts/` | Command-line entry points (each has a docstring saying how to run it) |
 | `notebooks/` | Generated Kaggle/Colab notebooks |
-| `app/` | Streamlit live demo (`app.py`, its own `requirements.txt`); theme in `.streamlit/config.toml` |
-| `models/` | Demo checkpoint `convnext_tiny_t1_seed42.pt` (gitignored; see `models/README.md`) |
+| `app/` | Streamlit live demo (`app.py`, its own `requirements.txt`, six sample cells in `samples/`); theme in `.streamlit/config.toml` |
+| `models/` | Demo checkpoint `convnext_tiny_t1_seed42.pt` (gitignored; auto-downloaded from release v1.0; see `models/README.md`) |
 | `data/` | `README.md` (source, licence, citations), committed `splits/`, gitignored `raw/` |
 | `results/runs/<run>/` | Per-run `config.json`, `metrics.json`, `predictions.csv`, `history.csv` |
 | `results/gradcam/convnext_tiny/` | Grad-CAM figures, maps, selected cells, sanity check |
