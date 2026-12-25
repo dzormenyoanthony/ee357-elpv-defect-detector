@@ -1,0 +1,3 @@
+type,negatives,false_positives,fp_rate,shown
+mono,105,11,0.1048,11
+poly,165,21,0.1273,21

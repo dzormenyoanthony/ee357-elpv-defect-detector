@@ -32,7 +32,7 @@ Legend: [x] done · [ ] to do · [~] in progress / awaiting decision
 - [x] Write-up: `reports/phase3_baseline.md`
 - [x] Gate decision: Phase 4 plan approved (D7–D10)
 
-## Phase 4: Comparison models and explainability (in progress)
+## Phase 4: Comparison models and explainability (complete)
 - [x] Gate decisions D7–D10 locked in CLAUDE.md (protocol v2, 6-fold grouped CV T1+T3 seed 42, 3 architectures, Grad-CAM plan)
 - [x] Part E error analysis on v1 predictions (`scripts/error_analysis.py`, `reports/phase4_error_analysis_v1.md`)
 - [x] `data/splits/elpv_gcv6_seed42.csv`: 6 folds × 6 leakage groups (360–590 cells per fold)
@@ -53,8 +53,10 @@ Legend: [x] done · [ ] to do · [~] in progress / awaiting decision
 - [x] Architecture chosen on validation (T1 300 px locked): **ConvNeXt-Tiny** (val AUC 0.938 ± 0.004, best on every seed)
 - [x] Notebook 04 preset to `convnext_tiny` / `t1`, with dedicated all-FP mono and poly panels (+ `fp_counts.csv`);
       CPU dry run passes
-- [ ] **Project lead:** run 04 on Kaggle; extract `elpv_gradcam_convnext_tiny.zip` into `results/`
-- [ ] Analyse Grad-CAM: TP/FP/FN grids, mono vs poly FPs, Adebayo sanity check
+- [x] 04 Grad-CAM run on Kaggle (T4, 294 s); retrained run reproduces the committed seed-42 run exactly (test AUC 0.9366)
+- [x] Grad-CAM analysis: Adebayo check passed; errors border-dominated (FP/FN 56–71% border mass vs TP 28–35%,
+      uniform 36%); poly FPs mostly not on grain boundaries (`scripts/gradcam_analysis.py`, `reports/phase4_gradcam.md`)
+- [x] Phase 4 Grad-CAM outputs committed
 - [ ] (Optional) ResNet50; BenchmarkELimages stretch kept separate
 
 ## Phase 5: Packaging

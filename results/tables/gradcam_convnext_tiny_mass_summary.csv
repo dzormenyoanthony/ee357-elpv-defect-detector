@@ -1,0 +1,9 @@
+group,type,uniform_border_share,n,border_mass_mean,border_mass_median,share_border_dominant,rel_intensity_mean
+FN,mono,0.36,6,0.645,0.729,0.833,0.933
+FN,poly,0.36,6,0.562,0.629,0.667,0.838
+FP,mono,0.36,6,0.643,0.736,0.833,0.925
+FP,poly,0.36,6,0.712,0.714,1.0,0.917
+FP_all,mono,0.36,11,0.64,0.719,0.727,0.912
+FP_all,poly,0.36,21,0.63,0.683,0.762,0.899
+TP,mono,0.36,6,0.348,0.332,0.0,0.976
+TP,poly,0.36,6,0.277,0.279,0.0,0.876

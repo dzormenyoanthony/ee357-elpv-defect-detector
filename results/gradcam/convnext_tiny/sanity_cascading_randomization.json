@@ -1,0 +1,62 @@
+{
+  "model": "convnext_tiny",
+  "task": "t1",
+  "cells": [
+    1222,
+    2289,
+    2423,
+    623,
+    535,
+    1639,
+    1085,
+    1841,
+    518,
+    2019,
+    390,
+    1666
+  ],
+  "summary": [
+    {
+      "stage": 0,
+      "randomised_through": "none (trained)",
+      "spearman_mean": 1.0,
+      "spearman_std": 0.0
+    },
+    {
+      "stage": 1,
+      "randomised_through": "head",
+      "spearman_mean": -0.39830174105844235,
+      "spearman_std": 0.4043556428868738
+    },
+    {
+      "stage": 2,
+      "randomised_through": "stages.3",
+      "spearman_mean": 0.1737197471667504,
+      "spearman_std": 0.32236830328852084
+    },
+    {
+      "stage": 3,
+      "randomised_through": "stages.2",
+      "spearman_mean": 0.1494439930060182,
+      "spearman_std": 0.13866338156648111
+    },
+    {
+      "stage": 4,
+      "randomised_through": "stages.1",
+      "spearman_mean": -0.12873410453416553,
+      "spearman_std": 0.20827575472691914
+    },
+    {
+      "stage": 5,
+      "randomised_through": "stages.0",
+      "spearman_mean": 0.08090447846598497,
+      "spearman_std": 0.17374312300565203
+    },
+    {
+      "stage": 6,
+      "randomised_through": "stem",
+      "spearman_mean": -0.11637388089017421,
+      "spearman_std": 0.1466205755983395
+    }
+  ]
+}
