@@ -5,7 +5,15 @@ primaryColor = "#2a78d6"
 backgroundColor = "#fafaf8"
 secondaryBackgroundColor = "#f1f1ed"
 textColor = "#1c1c1c"
-font = "sans serif"
+borderColor = "#e5e7eb"
+baseRadius = "6px"
+font = "sans-serif"
+# Compact page so header, images and verdict cards fit on one 1080p screen during the live demo
+paddingTop = "0.75rem"
+paddingBottom = "1rem"
+
+[theme.sidebar]
+paddingTop = "1rem"
 
 [client]
 toolbarMode = "minimal"

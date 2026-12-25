@@ -9,6 +9,7 @@ code used for the reported results.
 """
 import os
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,18 +37,45 @@ SAMPLES = [
 ]
 LEVEL_TEXT = {0: "0", 1: "1/3", 2: "2/3", 3: "1"}
 
-CSS = """
+HEADER = "KNUST EE 357 · Group 31 · ConvNeXt-Tiny 300 px"
+EMERALD, CRIMSON, BORDER, MUTED = "#047857", "#b91c1c", "#e5e7eb", "#6b7280"
+INFERNO_STOPS = "#000004 0%, #420a68 20%, #932667 40%, #dd513a 60%, #fca50a 80%, #fcffa4 100%"
+IMG_WIDTH = 370      # px per image: header, images, legend and cards fit above the fold on a 1080p screen
+
+# Requested custom styling, scoped to keyed containers (.st-key-*) and our own classes
+CSS = f"""
 <style>
-  .block-container {padding-top: 2.2rem; padding-bottom: 2rem; max-width: 1100px;}
-  h1 {font-weight: 600; letter-spacing: -0.01em; margin-bottom: 0.1rem;}
-  .sub {color: #5f6368; font-size: 0.95rem; margin-bottom: 1.4rem;}
-  .card {border: 1px solid #e3e3df; border-radius: 6px; padding: 0.9rem 1.1rem; background: #ffffff;}
-  .card .k {color: #5f6368; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em;}
-  .card .v {font-size: 1.55rem; font-weight: 600; margin-top: 0.15rem;}
-  .card .s {color: #5f6368; font-size: 0.85rem; margin-top: 0.15rem;}
-  .defective {color: #b3261e;}
-  .functional {color: #1e6b3a;}
-  .note {color: #6b6b6b; font-size: 0.82rem; border-top: 1px solid #e3e3df; padding-top: 0.8rem; margin-top: 1.6rem;}
+  .hdr {{margin: 0 0 0.35rem 0;}}
+  .hdr .pill {{display: inline-block; font-size: 0.72rem; letter-spacing: 0.04em; color: {MUTED};
+              border: 1px solid {BORDER}; border-radius: 999px; padding: 0.12rem 0.6rem; background: #ffffff;}}
+  .hdr h1 {{font-size: 1.65rem; font-weight: 650; letter-spacing: -0.015em; margin: 0.35rem 0 0 0; padding: 0;
+            line-height: 1.2;}}
+  .hdr hr {{border: none; border-top: 1px solid {BORDER}; margin: 0.6rem 0 0 0;}}
+  .st-key-img_orig img, .st-key-img_cam img {{border: 1px solid {BORDER}; border-radius: 8px;}}
+  .legend {{width: {IMG_WIDTH}px; margin: 0.1rem auto 0 auto;}}
+  .legend .bar {{height: 6px; border-radius: 3px; border: 1px solid {BORDER};
+                 background: linear-gradient(90deg, {INFERNO_STOPS});}}
+  .legend .lab {{display: flex; justify-content: space-between; font-size: 0.72rem; color: {MUTED};
+                 margin-top: 0.15rem;}}
+  .legend-gap {{height: 22px;}}
+  .cap {{text-align: center; font-size: 0.78rem; color: {MUTED}; margin: 0.15rem 0 0 0;}}
+  .card {{border: 1px solid {BORDER}; border-radius: 8px; padding: 0.7rem 1rem; background: #ffffff;
+           min-height: 132px;
+           box-sizing: border-box;}}
+  .card .k {{color: {MUTED}; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em;}}
+  .card .v {{font-size: 1.45rem; font-weight: 650; margin-top: 0.1rem; line-height: 1.25;}}
+  .card .s {{color: {MUTED}; font-size: 0.8rem; margin-top: 0.2rem;}}
+  .card .defective {{color: {CRIMSON};}}
+  .card .functional {{color: {EMERALD};}}
+  .badge {{display: inline-block; font-size: 0.66rem; font-weight: 600; letter-spacing: 0.05em;
+           border-radius: 999px; padding: 0.08rem 0.5rem; margin-left: 0.45rem; vertical-align: middle;}}
+  .badge.ok {{color: {EMERALD}; background: #ecfdf5; border: 1px solid #a7f3d0;}}
+  .badge.bad {{color: {CRIMSON}; background: #fef2f2; border: 1px solid #fecaca;}}
+  .track {{position: relative; height: 8px; border-radius: 4px; background: #f3f4f6; border: 1px solid {BORDER};
+           margin-top: 0.45rem;}}
+  .fill {{position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px;}}
+  .marker {{position: absolute; top: -4px; width: 2px; height: 14px; background: #111827;}}
+  .ticks {{display: flex; justify-content: space-between; font-size: 0.68rem; color: {MUTED}; margin-top: 0.15rem;}}
 </style>
 """
 
@@ -119,17 +147,28 @@ def verify(_model, ckpt_mtime: float):
     return max(diffs)
 
 
-def card(key: str, value: str, sub: str = "", cls: str = "") -> str:
+def card(key: str, value: str, sub: str = "", cls: str = "", extra: str = "") -> str:
     return (f'<div class="card"><div class="k">{key}</div><div class="v {cls}">{value}</div>'
-            f'<div class="s">{sub}</div></div>')
+            f'<div class="s">{sub}</div>{extra}</div>')
+
+
+def score_bar(score: float, thr: float, defective: bool) -> str:
+    """Horizontal 0-1 bar: fill = defect score, vertical marker = decision threshold."""
+    color = CRIMSON if defective else EMERALD
+    return (f'<div class="track"><div class="fill" style="width:{100 * score:.1f}%;background:{color};"></div>'
+            f'<div class="marker" style="left:calc({100 * thr:.1f}% - 1px);" title="threshold {thr:.2f}"></div>'
+            f'</div><div class="ticks"><span>0.00</span><span>threshold {thr:.2f}</span><span>1.00</span></div>')
+
+
+def legend() -> str:
+    return ('<div class="legend"><div class="bar"></div>'
+            '<div class="lab"><span>Low</span><span>High model attention</span></div></div>')
 
 
 def main():
     st.set_page_config(page_title="EL Defect Detector", page_icon="◻", layout="wide")
-    st.markdown(CSS, unsafe_allow_html=True)
-    st.markdown("<h1>EL Solar-Cell Defect Detector</h1>", unsafe_allow_html=True)
-    st.markdown('<div class="sub">ConvNeXt-Tiny · binary task (T1) · 300 px · seed 42 · '
-                "EE 357 Group 31, KNUST</div>", unsafe_allow_html=True)
+    st.html(CSS)
+    st.html(f'<div class="hdr"><span class="pill">{HEADER}</span><h1>EL Solar-Cell Defect Detector</h1><hr></div>')
 
     if not CKPT.exists():
         st.warning(f"Checkpoint not found: `{CKPT.relative_to(ROOT) if CKPT.is_relative_to(ROOT) else CKPT}`")
@@ -141,7 +180,7 @@ def main():
     with st.sidebar:
         st.markdown("**Input**")
         source = st.radio("Source", ["Sample test cell", "Upload image"], label_visibility="collapsed")
-        img, meta = None, None
+        img, meta, upload_size = None, None, None
         if source == "Sample test cell":
             labels = [f"#{cid} · {desc}" for cid, desc in SAMPLES]
             pick = st.selectbox("Locked-split test cell", range(len(SAMPLES)), format_func=lambda i: labels[i])
@@ -158,9 +197,7 @@ def main():
             up = st.file_uploader("EL cell image", type=["png", "jpg", "jpeg", "bmp", "tif", "tiff"])
             if up is not None:
                 raw = Image.open(up)
-                if raw.size != (IMG_SIZE, IMG_SIZE):
-                    st.caption(f"Resized from {raw.size[0]}×{raw.size[1]} to {IMG_SIZE}×{IMG_SIZE}. The model was "
-                               "trained on single, aligned ELPV cells.")
+                upload_size = raw.size
                 img = to_uint8_gray(raw)
 
         st.markdown("**Decision**")
@@ -171,9 +208,11 @@ def main():
         st.markdown("**Model**")
         dev = verify(model, CKPT.stat().st_mtime)
         if dev is None:
-            st.caption("Checkpoint loaded (not verified: ELPV clone missing).")
+            st.badge("Checkpoint loaded · not verified", icon=":material/help:", color="gray")
+            st.caption("ELPV clone missing, so the sample cells cannot be re-scored.")
         elif dev <= VERIFY_TOL:
-            st.caption(f"Checkpoint verified against committed test predictions (max |Δ| = {dev:.4f}).")
+            st.badge("Checkpoint verified", icon=":material/verified:", color="green")
+            st.caption(f"Matches committed seed-42 test predictions (max |Δ| = {dev:.4f}).")
         else:
             st.error(f"Checkpoint does NOT match the committed run (max |Δ| = {dev:.3f}). Wrong file?")
 
@@ -181,32 +220,56 @@ def main():
         st.markdown("Choose a sample test cell or upload an EL image in the sidebar.")
         return
 
+    t0 = time.perf_counter()
     score, cam = predict(model, img)
+    latency = time.perf_counter() - t0
     defective = score >= thr
-    c1, c2 = st.columns(2, gap="medium")
-    c1.image(img, caption="EL image (model input, 300 × 300)", width="stretch", clamp=True)
-    c2.image(overlay(img, cam, alpha), caption="Grad-CAM (stages[-1]), inferno", width="stretch")
 
-    k1, k2, k3 = st.columns(3, gap="medium")
-    k1.markdown(card("Prediction", "Defective" if defective else "Functional",
+    left, right = st.columns(2, gap="small")
+    with left:
+        with st.container(key="img_orig", horizontal_alignment="center"):
+            st.image(img, width=IMG_WIDTH, clamp=True)
+        st.html('<div class="legend-gap"></div><p class="cap">EL image · model input 300 × 300</p>')
+    with right:
+        with st.container(key="img_cam", horizontal_alignment="center"):
+            st.image(overlay(img, cam, alpha), width=IMG_WIDTH)
+        st.html(legend() + '<p class="cap">Grad-CAM · ConvNeXt stages[-1]</p>')
+
+    k1, k2, k3 = st.columns(3, gap="small")
+    with k1:
+        st.html(card("Prediction", "Defective" if defective else "Functional",
                      f"score {'≥' if defective else '<'} threshold {thr:.2f}",
-                     "defective" if defective else "functional"), unsafe_allow_html=True)
-    k2.markdown(card("Defect score", f"{score:.3f}", "sigmoid output of the T1 model"), unsafe_allow_html=True)
-    if meta:
-        truth = "Defective" if meta["binary"] else "Functional"
-        k3.markdown(card("ELPV label", truth,
+                     "defective" if defective else "functional"))
+    with k2:
+        st.html(card("Defect score", f"{score:.3f}", "sigmoid output of the T1 model",
+                     extra=score_bar(score, thr, defective)))
+    with k3:
+        if meta:
+            truth_def = bool(meta["binary"])
+            if truth_def == defective:
+                badge = '<span class="badge ok">MATCH</span>'
+            elif defective:
+                badge = '<span class="badge bad">FALSE ALARM</span>'
+            else:
+                badge = '<span class="badge bad">MISSED</span>'
+            st.html(card("ELPV label", ("Defective" if truth_def else "Functional") + badge,
                          f"{meta['type']} · defect-confidence level p = {LEVEL_TEXT[meta['level']]} · "
-                         f"committed score {meta['ref']:.3f}"), unsafe_allow_html=True)
-    else:
-        k3.markdown(card("ELPV label", "n/a", "uploaded image: no ground truth"), unsafe_allow_html=True)
+                         f"committed score {meta['ref']:.3f}"))
+        else:
+            w, h = upload_size
+            st.html(card("Inference", f"{latency * 1000:.0f} ms",
+                         f"input {w} × {h} → {IMG_SIZE} × {IMG_SIZE} · CPU · prediction + Grad-CAM"))
 
-    st.markdown(
-        '<div class="note">Predictions are outputs of a ConvNeXt-Tiny model trained on the ELPV dataset '
-        "(locked split, seed 42; test ROC-AUC 0.937, F1 0.805 at threshold 0.50). They are not a certified "
-        "inspection result. Accuracy is lower on modules unseen in training (grouped-CV ROC-AUC 0.904) and on "
-        "images unlike ELPV cells (other cameras, resolutions or whole modules). Grad-CAM is a coarse (9 × 9) "
-        "explanation of the model's decision, not a defect segmentation. ELPV images: CC BY-NC-SA 4.0.</div>",
-        unsafe_allow_html=True)
+    st.caption("Model outputs from ELPV-trained weights, not a certified inspection result.")
+    with st.expander("Model metrics & limitations"):
+        st.markdown(
+            "- **Model:** ConvNeXt-Tiny, binary task (T1), locked split, seed 42, 300 px input.\n"
+            "- **Seed-42 test set:** ROC-AUC 0.937, F1 0.805 at threshold 0.50 (the threshold used for all "
+            "reported results).\n"
+            "- **Unseen modules:** accuracy is lower on modules not seen in training (grouped-CV ROC-AUC 0.904) "
+            "and on images unlike ELPV cells (other cameras, resolutions or whole modules).\n"
+            "- **Grad-CAM:** a coarse (9 × 9) explanation of the model's decision, not a defect segmentation.\n"
+            "- **Data licence:** ELPV images are CC BY-NC-SA 4.0.")
 
 
 main()
