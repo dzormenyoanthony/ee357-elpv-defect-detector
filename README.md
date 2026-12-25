@@ -132,4 +132,4 @@ Every notebook is self-contained. It clones ELPV at the pinned commit, inlines t
 The dataset is ELPV (Buerhop-Lutz et al. 2018; Deitsch et al. 2019, 2021). Its images are licensed CC BY-NC-SA 4.0 (non-commercial use only). Citations are in [`data/README.md`](data/README.md).
 
 - **Code** (`src/`, `scripts/`, `app/app.py`, `notebooks/`, configuration files): [MIT License](LICENSE).
-- **ELPV-derived material** (the images including `app/samples/`, the trained weights in release v1.0, `data/splits/`, and per-cell predictions and Grad-CAM maps under `results/`): **CC BY-NC-SA 4.0**. Use is non-commercial only, with attribution and share-alike. See the scope note in [`LICENSE`](LICENSE).
+- **ELPV-derived material** (the images including `app/samples/`, the trained weights in release v1.0, `data/splits/`, and per-cell predictions and Grad-CAM maps under `results/`): **CC BY-NC-SA 4.0**. Use is non-commercial only, with attribution and share-alike. See [`DATA_LICENSE.md`](DATA_LICENSE.md).
