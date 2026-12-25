@@ -19,10 +19,15 @@ Legend: [x] done · [ ] to do · [~] in progress / awaiting decision
 - [x] Gate decision: keep both splits; grouped split for T1 only (D3 updated)
 - [x] Initial commit
 
-## Phase 3: Baseline (Kaggle notebook)
-- [ ] `notebooks/02_baseline_resnet18.ipynb`: self-contained, T1/T2/T3, 3 seeds, output contract
-- [ ] `src/elpv/metrics.py` + `scripts/analyze_results.py`
-- [ ] Drop outputs into `results/runs/`, analyse locally
+## Phase 3: Baseline (Kaggle notebook) (at gate, 2026-12-25)
+- [x] `src/elpv/metrics.py` (T1 + T2/T3, overall/mono/poly) and `src/elpv/train.py` (two-stage timm fine-tuning)
+- [x] `scripts/build_notebooks.py` → `notebooks/02_baseline_resnet18.ipynb` (inlines src + splits, SHA-256 checked)
+- [x] 12 runs configured: locked × {T1,T2,T3} × seeds {42,43,44} + grouped × T1 × 3 seeds
+- [x] Local CPU dry run passed (4 runs, 48 cells, fresh ELPV clone; reproducible); nbformat valid
+- [x] `scripts/analyze_results.py` tested on dry-run outputs
+- [x] Phase 3 code committed before the Kaggle run
+- [ ] **Project lead:** run on Kaggle GPU, download `elpv_resnet18_runs.zip`, unzip into `results/runs/`
+- [ ] Analyse real results locally (`analyze_results.py`), report baseline numbers
 
 ## Phase 4: Comparison models and explainability
 - [ ] EfficientNet-B0, ConvNeXt-Tiny (+ ResNet50 if time)

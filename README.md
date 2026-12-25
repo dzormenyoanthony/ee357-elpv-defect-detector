@@ -18,7 +18,17 @@ python -m venv .venv
 .venv/Scripts/python -I scripts/run_eda.py                  # tables -> results/tables, figures -> results/figures
 ```
 
-GPU training notebooks (Kaggle/Colab) arrive in Phase 3 under `notebooks/`.
+## GPU training (Kaggle/Colab)
+
+`notebooks/02_baseline_resnet18.ipynb` is fully self-contained. Upload it to Kaggle, turn on a GPU and Internet, and run all cells.
+Then extract `elpv_resnet18_runs.zip` into `results/` (it already contains `runs/…`), and run:
+
+```bash
+.venv/Scripts/python -I scripts/analyze_results.py
+```
+
+Notebooks are generated with `python scripts/build_notebooks.py`; edit `src/elpv/`, not the `.ipynb`.
+Optional local CPU smoke test: install `requirements-dev.txt`, then execute the notebook with `ELPV_DRY_RUN=1`.
 
 ## Layout
 

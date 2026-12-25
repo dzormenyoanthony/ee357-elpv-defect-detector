@@ -1,0 +1,8 @@
+# Optional: local CPU smoke tests of the GPU notebooks (not needed for EDA/analysis).
+#   pip install -r requirements.txt -r requirements-dev.txt --extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0
+torchvision==0.29.2
+timm==1.0.32
+nbclient==0.11.0
+nbformat==5.11.1
+ipykernel==7.4.0
